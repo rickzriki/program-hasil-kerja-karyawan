@@ -270,6 +270,8 @@ export default function Page() {
   const loadedRef = useRef(false);
   const docRef = useRef(doc);
   docRef.current = doc;
+  const savingRef = useRef(false);
+  const saveSeqRef = useRef(0);
 
   function showToast(msg) {
     setToast(msg);
@@ -309,23 +311,72 @@ export default function Page() {
   }, [loading]);
 
   async function saveDoc(next) {
+    // Id yang hilang dari dokumen lokal = penghapusan yang disengaja.
+    // Sebutkan eksplisit supaya server menggabungkan (merge) dokumen ini
+    // dengan data tersimpan tanpa menghapus entri perangkat lain yang
+    // belum terlihat di halaman ini.
+    const prev = docRef.current;
+    const nextEntryIds = new Set(next.entries.map((x) => x.id));
+    const nextDriverIds = new Set(next.driverEntries.map((x) => x.id));
+    const deletedEntryIds = prev.entries.filter((x) => !nextEntryIds.has(x.id)).map((x) => x.id);
+    const deletedDriverIds = prev.driverEntries.filter((x) => !nextDriverIds.has(x.id)).map((x) => x.id);
     setDoc(next);
     if (!loadedRef.current) return;
+    const seq = ++saveSeqRef.current;
+    savingRef.current = true;
     setSaving(true);
     try {
       const res = await fetch('/api/data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
+        body: JSON.stringify({ ...next, deletedEntryIds, deletedDriverIds }),
       });
       if (!res.ok) throw new Error('save failed');
+      const data = await res.json().catch(() => null);
+      // Pakai dokumen hasil gabungan dari server (berisi entri perangkat
+      // lain juga), kecuali bila sudah ada simpanan yang lebih baru.
+      if (data && data.doc && seq === saveSeqRef.current) {
+        setDoc({
+          employees: Array.isArray(data.doc.employees) ? data.doc.employees : next.employees,
+          entries: Array.isArray(data.doc.entries) ? data.doc.entries : next.entries,
+          driverEntries: Array.isArray(data.doc.driverEntries) ? data.doc.driverEntries : next.driverEntries,
+        });
+      }
     } catch {
       // Kegagalan simpan harus terlihat pengguna: entry hanya tampil di layar
       // dan akan hilang saat refresh bila tidak tersimpan di server.
       showToast('Gagal menyimpan ke server — coba lagi.');
     }
-    setSaving(false);
+    if (seq === saveSeqRef.current) {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
+
+  // Segarkan data saat halaman kembali terlihat / difokuskan, supaya
+  // halaman yang terbuka lama tidak bekerja dari data basi.
+  useEffect(() => {
+    function refresh() {
+      if (!loadedRef.current || savingRef.current || document.hidden) return;
+      fetch('/api/data')
+        .then((r) => r.json())
+        .then((d) => {
+          if (savingRef.current) return;
+          setDoc({
+            employees: Array.isArray(d.employees) ? d.employees : [],
+            entries: Array.isArray(d.entries) ? d.entries : [],
+            driverEntries: Array.isArray(d.driverEntries) ? d.driverEntries : [],
+          });
+        })
+        .catch(() => {});
+    }
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
 
   const { employees, entries, driverEntries } = doc;
 
