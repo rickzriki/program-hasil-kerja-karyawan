@@ -140,6 +140,30 @@ const S = {
   locknote: { background: '#fffbeb', border: '1px solid #fde68a', borderLeft: '4px solid #d97706', borderRadius: 8, padding: '12px 14px', fontSize: 14, color: '#4b5563', lineHeight: 1.5, marginBottom: 16 },
 };
 
+/* Keterangan barang pengiriman (24 Des 2026): entri baru memakai daftar
+   baris seperti menu belanja — items: [{ name, qty, unit }] — tampil
+   berurut 1, 2, 3 di rekap/export. Catatan lama hanya punya note bebas
+   dan dibiarkan apa adanya. */
+const emptyItemRow = () => ({ name: '', qty: '', unit: 'dus' });
+function driverItems(d) {
+  return d && Array.isArray(d.items)
+    ? d.items.filter((it) => it && String(it.name || '').trim())
+    : [];
+}
+function itemLine(it) {
+  const qtyUnit = [String(it.qty == null ? '' : it.qty).trim(), String(it.unit || '').trim()].filter(Boolean).join(' ');
+  return qtyUnit ? `${String(it.name).trim()} — ${qtyUnit}` : String(it.name).trim();
+}
+function itemsText(items) {
+  return items.map((it, i) => `${i + 1}. ${itemLine(it)}`).join('\n');
+}
+// Teks keterangan untuk export/pencarian: baris barang bernomor bila ada,
+// selain itu keterangan bebas lama.
+function driverNoteText(d) {
+  const items = driverItems(d);
+  return items.length ? itemsText(items) : (d.note || '');
+}
+
 function parseNames(raw, employees) {
   const out = [];
   const seen = {};
@@ -225,7 +249,8 @@ export default function Page() {
   const [dType, setDType] = useState('driver'); // 'driver' (Diantar Driver) | 'ekspedisi' (Diambil Ekspedisi)
   const [dVeh, setDVeh] = useState('');
   const [dResi, setDResi] = useState('');
-  const [dNote, setDNote] = useState('');
+  const [dNote, setDNote] = useState(''); // keterangan bebas lama (catatan sebelum daftar baris)
+  const [dItems, setDItems] = useState([emptyItemRow()]); // baris barang seperti menu belanja
   const [dMsg, setDMsg] = useState({ kind: '', text: '' });
   const [dEditId, setDEditId] = useState(null);
 
@@ -455,20 +480,33 @@ export default function Page() {
     const type = dType === 'ekspedisi' ? 'ekspedisi' : 'driver';
     const veh = type === 'driver' ? dVeh.trim() : '';
     const resi = type === 'ekspedisi' ? dResi.trim() : '';
-    const note = dNote.trim();
+    const items = dItems
+      .map((it) => ({ name: String(it.name || '').trim(), qty: String(it.qty == null ? '' : it.qty).trim(), unit: String(it.unit || '').trim() }))
+      .filter((it) => it.name || it.qty);
+    if (items.some((it) => !it.name)) return setDMsg({ kind: 'err', text: 'Baris barang yang jumlahnya diisi wajib ada nama barangnya.' });
+    // Catatan lama: keterangan bebasnya dipertahankan. Entri berbaris
+    // barang: note diisi teks bernomor yang sama supaya laporan harian
+    // dan pencarian yang membaca note tetap melihat daftar barangnya.
+    const legacyNote = dNote.trim();
+    const note = items.length ? itemsText(items) : legacyNote;
     if (!date) return setDMsg({ kind: 'err', text: 'Tanggal wajib diisi.' });
     if (!name) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Nama ekspedisi wajib diisi.' : 'Nama driver / helper (kenek) wajib diisi.' });
     if (!dest) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Tujuan pelanggan wajib diisi.' : 'Tujuan pengiriman wajib diisi.' });
-    const rec = { id: dEditId || uid(), date, type, name, dest, veh, resi, note };
+    const rec = { id: dEditId || uid(), date, type, name, dest, veh, resi, note, items };
     const nextDrivers = dEditId
       ? driverEntries.map((x) => (x.id === dEditId ? rec : x))
       : [...driverEntries, rec];
     saveDoc({ ...docRef.current, driverEntries: nextDrivers });
     const wasEdit = !!dEditId;
     setShowAddDriver(false);
-    setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDEditId(null);
+    setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDItems([emptyItemRow()]); setDEditId(null);
     setDMsg({ kind: 'ok', text: wasEdit ? `Diperbarui: ${type === 'ekspedisi' ? 'diambil ekspedisi' : 'pengiriman oleh'} ${name} ke ${dest}.` : `Tercatat: ${type === 'ekspedisi' ? 'diambil ekspedisi' : 'pengiriman oleh'} ${name} ke ${dest}.` });
     showToast(wasEdit ? 'Catatan pengiriman diperbarui.' : 'Catatan pengiriman ditambahkan.');
+  }
+
+  function resetDriverForm() {
+    setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDResi('');
+    setDNote(''); setDItems([emptyItemRow()]); setDMsg({ kind: '', text: '' });
   }
 
   function startEditDriver(d) {
@@ -479,7 +517,12 @@ export default function Page() {
     setDDest(d.dest);
     setDVeh(d.veh || '');
     setDResi(d.resi || '');
-    setDNote(d.note || '');
+    const items = driverItems(d);
+    // Catatan lama (tanpa baris barang): keterangan bebasnya tetap bisa
+    // diedit di textarea. Entri berbaris: note hanya teks bernomor hasil
+    // barisnya, jadi tidak ditampilkan lagi sebagai keterangan bebas.
+    setDNote(items.length ? '' : (d.note || ''));
+    setDItems(items.length ? items.map((it) => ({ name: it.name || '', qty: it.qty == null ? '' : String(it.qty), unit: it.unit || 'dus' })) : [emptyItemRow()]);
     setDMsg({ kind: '', text: '' });
     setShowAddDriver(false);
     setTab('rekap'); setRekapKind('driver'); setShowKelolaDriver(true);
@@ -498,8 +541,8 @@ export default function Page() {
     else { setShowKelolaHasil(true); setShowAddHasil(false); if (editId) resetWorkForm(true); setFDate(kelolaDate); setFMsg({ kind: '', text: '' }); }
   }
   function toggleKelolaDriver() {
-    if (showKelolaDriver) { setShowKelolaDriver(false); setShowAddDriver(false); setDEditId(null); }
-    else { setShowKelolaDriver(true); setShowAddDriver(false); setDEditId(null); setDDate(kelolaDate); setDMsg({ kind: '', text: '' }); }
+    if (showKelolaDriver) { setShowKelolaDriver(false); setShowAddDriver(false); resetDriverForm(); }
+    else { setShowKelolaDriver(true); setShowAddDriver(false); resetDriverForm(); setDDate(kelolaDate); }
   }
   // Ganti tanggal rekap = ganti tanggal yang dikelola; form edit/tambah
   // yang sedang terbuka ditutup supaya tidak membingungkan.
@@ -507,7 +550,7 @@ export default function Page() {
     setRdate(v);
     if (editId) resetWorkForm(true);
     setShowAddHasil(false);
-    setDEditId(null);
+    resetDriverForm();
     setShowAddDriver(false);
     setFDate(v);
     setDDate(v);
@@ -585,7 +628,7 @@ export default function Page() {
   const qDriver = dsearch.trim().toLowerCase();
   const periodDrivers = useMemo(
     () => (qDriver
-      ? periodDriversAll.filter((d) => [d.name, d.dest, d.resi, d.veh, d.note].some((f) => String(f || '').toLowerCase().includes(qDriver)))
+      ? periodDriversAll.filter((d) => [d.name, d.dest, d.resi, d.veh, driverNoteText(d)].some((f) => String(f || '').toLowerCase().includes(qDriver)))
       : periodDriversAll),
     [periodDriversAll, qDriver]
   );
@@ -649,7 +692,9 @@ export default function Page() {
       if (qDriver) lines.push(`🔎 Pencarian pengiriman: “${dsearch.trim()}” — daftar di bawah hanya yang cocok.`);
       if (!periodDrivers.length) lines.push(isWeek ? 'Minggu ini tidak ada pengiriman yang dicatat.' : isMonth ? 'Bulan ini tidak ada pengiriman yang dicatat.' : 'Hari ini tidak ada pengiriman yang dicatat.');
       periodDrivers.forEach((d, i) => {
-        lines.push(`${i + 1}. ${isMulti ? `[${d.date}] ` : ''}[${shipLabel(d)}] ${d.name} → ${d.dest}${d.veh ? ` (${d.veh})` : ''}${d.resi ? ` (resi ${d.resi})` : ''}${d.note ? ` — ${d.note}` : ''}`);
+        const items = driverItems(d);
+        lines.push(`${i + 1}. ${isMulti ? `[${d.date}] ` : ''}[${shipLabel(d)}] ${d.name} → ${d.dest}${d.veh ? ` (${d.veh})` : ''}${d.resi ? ` (resi ${d.resi})` : ''}${!items.length && d.note ? ` — ${d.note}` : ''}`);
+        items.forEach((it, j) => lines.push(`   ${j + 1}. ${itemLine(it)}`));
       });
       lines.push('');
       lines.push(`📝 Ringkasan pengiriman: ${periodDriversAll.length} pengiriman — Diantar Driver ${periodDriverCount}, Diambil Ekspedisi ${periodEkspedisiCount}.`);
@@ -696,7 +741,7 @@ export default function Page() {
       rows.push([e.date, 'hasil kerja', e.shift, e.time || '', e.names.join(', '), e.machine || '', e.job, e.qty === null || e.qty === undefined ? '' : e.qty, e.unit || '', e.note || '']);
     });
     if (rekapKind === 'driver') periodDrivers.forEach((d) => {
-      rows.push([d.date, shipType(d) === 'ekspedisi' ? 'diambil ekspedisi' : 'diantar driver', '', '', d.name, '', d.dest, '', '', (d.veh ? `Plat ${d.veh} — ` : '') + (d.resi ? `Resi ${d.resi} — ` : '') + (d.note || '')]);
+      rows.push([d.date, shipType(d) === 'ekspedisi' ? 'diambil ekspedisi' : 'diantar driver', '', '', d.name, '', d.dest, '', '', (d.veh ? `Plat ${d.veh} — ` : '') + (d.resi ? `Resi ${d.resi} — ` : '') + driverNoteText(d)]);
     });
     downloadFile(rekapKind === 'driver' ? `rekap-driver-pengiriman-${periodFileSlug}.csv` : `hasil-kerja-${periodFileSlug}.csv`, rows.map((r) => r.map(esc).join(',')).join('\n'), 'text/csv;charset=utf-8');
     showToast('CSV diunduh.');
@@ -727,7 +772,7 @@ export default function Page() {
 
       const aoaDrv = [['Tanggal', 'Jenis Pengiriman', 'Nama Driver / Ekspedisi', 'Tujuan', 'Plat Kendaraan', 'Nomor Resi', 'Keterangan Barang']];
       periodDrivers.forEach((d) => {
-        aoaDrv.push([d.date, shipLabel(d), d.name, d.dest, d.veh || '', d.resi || '', d.note || '']);
+        aoaDrv.push([d.date, shipLabel(d), d.name, d.dest, d.veh || '', d.resi || '', driverNoteText(d)]);
       });
       if (!periodDrivers.length) {
         aoaDrv.push([period.start, '', '', isWeek ? 'Tidak ada pengiriman yang dicatat pada minggu ini' : isMonth ? 'Tidak ada pengiriman yang dicatat pada bulan ini' : 'Tidak ada pengiriman yang dicatat pada tanggal ini', '', '', '']);
@@ -825,7 +870,14 @@ export default function Page() {
         {d.veh ? ` · Kendaraan: ${d.veh}` : ''}
         {d.resi ? ` · Nomor resi: ${d.resi}` : ''}
       </div>
-      {d.note ? <div style={S.note}>Keterangan barang: {d.note}</div> : null}
+      {driverItems(d).length ? (
+        <div style={S.note}>
+          Keterangan barang:
+          <ol style={{ margin: '4px 0 0', paddingLeft: 20 }}>
+            {driverItems(d).map((it, i) => <li key={i}>{itemLine(it)}</li>)}
+          </ol>
+        </div>
+      ) : (d.note ? <div style={{ ...S.note, whiteSpace: 'pre-line' }}>Keterangan barang: {d.note}</div> : null)}
       {showActions && (
         <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
           <button type="button" style={S.btnSec} onClick={() => startEditDriver(d)}>Edit</button>
@@ -1012,14 +1064,52 @@ export default function Page() {
                   </div>
                 )}
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={S.label} htmlFor="dnote">Keterangan barang</label>
-                  <textarea id="dnote" style={S.textarea} placeholder="cth. Barang apa saja yang dikirim, jumlah dus, jam berangkat" value={dNote} onChange={(e) => setDNote(e.target.value)} />
+                  <label style={S.label}>Keterangan barang</label>
+                  <p style={S.fieldHint}>Isi satu baris per barang seperti daftar belanja — di rekap tampil berurut 1, 2, 3. Boleh dikosongkan.</p>
+                  {dItems.map((it, i) => (
+                    <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: 700, color: '#4b5563', paddingTop: 10, minWidth: 22 }}>{i + 1}.</span>
+                      <input
+                        type="text" aria-label={`Nama barang baris ${i + 1}`} style={{ ...S.input, flex: '3 1 160px', width: 'auto' }} autoComplete="off"
+                        placeholder="Nama barang, cth. McD Pink Batik"
+                        value={it.name}
+                        onChange={(e) => setDItems(dItems.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                      />
+                      <input
+                        type="text" inputMode="decimal" aria-label={`Jumlah barang baris ${i + 1}`} style={{ ...S.input, flex: '1 1 70px', width: 'auto' }} autoComplete="off"
+                        placeholder="Jumlah"
+                        value={it.qty}
+                        onChange={(e) => setDItems(dItems.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))}
+                      />
+                      <input
+                        type="text" aria-label={`Satuan barang baris ${i + 1}`} style={{ ...S.input, flex: '1 1 70px', width: 'auto' }} autoComplete="off"
+                        placeholder="Satuan" list="satuan-barang-list"
+                        value={it.unit}
+                        onChange={(e) => setDItems(dItems.map((x, j) => (j === i ? { ...x, unit: e.target.value } : x)))}
+                      />
+                      <button
+                        type="button" style={S.btnDanger} aria-label={`Hapus baris barang ${i + 1}`}
+                        onClick={() => setDItems(dItems.length > 1 ? dItems.filter((x, j) => j !== i) : [emptyItemRow()])}
+                      >Hapus baris</button>
+                    </div>
+                  ))}
+                  <datalist id="satuan-barang-list">
+                    {['dus', 'pcs', 'ball', 'roll', 'kg'].map((u) => <option key={u} value={u} />)}
+                  </datalist>
+                  <button type="button" style={S.btnSec} onClick={() => setDItems([...dItems, emptyItemRow()])}>+ Tambah baris barang</button>
+                  {dEditId && dNote ? (
+                    <div style={{ marginTop: 12 }}>
+                      <label style={S.label} htmlFor="dnote">Keterangan lama</label>
+                      <textarea id="dnote" style={S.textarea} value={dNote} onChange={(e) => setDNote(e.target.value)} />
+                      <p style={S.fieldHint}>Keterangan catatan lama ini tetap tersimpan apa adanya. Bila baris barang di atas diisi, keterangan tampil mengikuti baris barangnya.</p>
+                    </div>
+                  ) : null}
                 </div>
               </div>
               {dMsg.text && <div style={dMsg.kind === 'err' ? S.err : S.ok}>{dMsg.text}</div>}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="submit" style={S.btn}>{dEditId ? 'Simpan' : 'Tambah Pengiriman'}</button>
-                {free && <button type="button" style={S.btnSec} onClick={() => { setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDMsg({ kind: '', text: '' }); setShowAddDriver(false); }}>Batal</button>}
+                {free && <button type="button" style={S.btnSec} onClick={() => { resetDriverForm(); setShowAddDriver(false); }}>Batal</button>}
               </div>
             </form>
   );
@@ -1070,7 +1160,7 @@ export default function Page() {
                     </div>
                   ))}
                   {showAddDriver ? driverForm(true) : (
-                    <button type="button" style={S.btnSec} onClick={() => { setDEditId(null); setDDate(kelolaDate); setDMsg({ kind: '', text: '' }); setShowAddDriver(true); }}>+ Tambah pengiriman pada tanggal ini</button>
+                    <button type="button" style={S.btnSec} onClick={() => { resetDriverForm(); setDDate(kelolaDate); setShowAddDriver(true); }}>+ Tambah pengiriman pada tanggal ini</button>
                   )}
                 </div>
     );
