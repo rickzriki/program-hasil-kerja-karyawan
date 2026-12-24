@@ -1201,6 +1201,15 @@ export default function Page() {
                   <button type="button" style={S.segBtn(rekapMode === 'month')} onClick={() => setRekapMode('month')}>Per Bulan</button>
                 </div>
               </div>
+              {/* Pilih rekap tepat di bawah Tampilan catatan, sebelum daftar catatan */}
+              <div style={{ marginBottom: 14 }}>
+                <label style={S.label}>Pilih rekap</label>
+                <div style={S.segWrap}>
+                  <button type="button" style={S.segBtn(rekapKind === 'karyawan')} onClick={() => setRekapKind('karyawan')}>Karyawan</button>
+                  <button type="button" style={S.segBtn(rekapKind === 'driver')} onClick={() => setRekapKind('driver')}>Driver Pengiriman</button>
+                </div>
+                <p style={S.fieldHint}>{rekapKind === 'driver' ? 'Rekap pengiriman driver & ekspedisi saja, terpisah dari hasil kerja karyawan.' : 'Rekap hasil kerja karyawan saja, tanpa pengiriman driver.'}</p>
+              </div>
               {/* Selama panel Kelola terbuka, daftar rekap di bawah
                   disembunyikan supaya tidak terlihat dobel/membingungkan.
                   Menutup Kelola menampilkan rekap kembali. */}
@@ -1268,15 +1277,6 @@ export default function Page() {
               </div>
               <p style={{ ...S.hint, margin: '12px 0 0' }}>{rekapKind === 'driver' ? 'Unduhan & salinan hanya berisi rekap Driver Pengiriman (driver & ekspedisi) mengikuti periode dan pencarian yang aktif. File Excel berisi sheet Pengiriman dan Ringkasan.' : 'Unduhan & salinan hanya berisi rekap Karyawan mengikuti periode dan pencarian nama karyawan / nama mesin yang aktif. File Excel berisi sheet Hasil Kerja dan Ringkasan.'}</p>
               </>)}
-              {/* Pilih rekap di paling bawah (urutan: tanggal & pencarian, catatan, pilih rekap) */}
-              <div style={{ marginTop: 20 }}>
-                <label style={S.label}>Pilih rekap</label>
-                <div style={S.segWrap}>
-                  <button type="button" style={S.segBtn(rekapKind === 'karyawan')} onClick={() => setRekapKind('karyawan')}>Karyawan</button>
-                  <button type="button" style={S.segBtn(rekapKind === 'driver')} onClick={() => setRekapKind('driver')}>Driver Pengiriman</button>
-                </div>
-                <p style={S.fieldHint}>{rekapKind === 'driver' ? 'Rekap pengiriman driver & ekspedisi saja, terpisah dari hasil kerja karyawan.' : 'Rekap hasil kerja karyawan saja, tanpa pengiriman driver.'}</p>
-              </div>
             </div>
           )}
 
