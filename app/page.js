@@ -292,6 +292,7 @@ export default function Page() {
   const [exDate, setExDate] = useState('');
   const [exMode, setExMode] = useState('day'); // day | week | month
   const [rekapKind, setRekapKind] = useState('karyawan'); // karyawan | driver — dua pilihan rekap terpisah
+  const [rekapMode, setRekapMode] = useState('day'); // day | week | month
   const [rdate, setRdate] = useState('');
   const [rsearch, setRsearch] = useState('');
   const [rmachine, setRmachine] = useState('');
@@ -346,7 +347,7 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
 
-  useEffect(() => { setShowS1(10); setShowS2(10); setShowDrv(10); }, [rdate, rekapKind, rsearch, rmachine, dsearch]);
+  useEffect(() => { setShowS1(10); setShowS2(10); setShowDrv(10); }, [rdate, rekapMode, rekapKind, rsearch, rmachine, dsearch]);
 
   async function saveDoc(next, opts) {
     // Id yang hilang dari dokumen lokal = penghapusan yang disengaja.
@@ -667,13 +668,23 @@ export default function Page() {
   const exRank = useMemo(() => rankingGroups(exEntries), [exEntries]);
 
   /* ---------- Rekap ---------- */
-  // Rekap hanya menampilkan tanggal yang dipilih; melihat mundur cukup
-  // dengan mengganti tanggalnya (pilihan Per Hari/Minggu/Bulan dihilangkan
-  // 24 Des 2026 karena membingungkan). Periode tetap ada di Export Beranda.
   const period = useMemo(() => {
     const base = rdate || todayWIB();
+    if (rekapMode === 'week') {
+      const w = weekRange(base);
+      const dates = [];
+      for (let i = 0; i < 7; i++) dates.push(shiftDateStr(w.start, i));
+      return { mode: 'week', base, start: w.start, end: w.end, dates, label: `${fmtDateLong(w.start)} – ${fmtDateLong(w.end)}` };
+    }
+    if (rekapMode === 'month') {
+      const m = monthRange(base);
+      const dates = [];
+      let d = m.start;
+      while (d <= m.end) { dates.push(d); d = shiftDateStr(d, 1); }
+      return { mode: 'month', base, start: m.start, end: m.end, dates, label: `${MONTH_NAMES[Number(base.slice(5, 7)) - 1]} ${base.slice(0, 4)}` };
+    }
     return { mode: 'day', base, start: base, end: base, dates: [base], label: fmtDateLong(base) };
-  }, [rdate]);
+  }, [rekapMode, rdate]);
   const qName = rsearch.trim().toLowerCase();
   const qMachine = rmachine.trim().toLowerCase();
   const matchesSearch = (e) => {
@@ -1423,7 +1434,7 @@ export default function Page() {
               <h3 style={S.h3}>Hasil / Rekap</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0 16px' }}>
                 <div>
-                  <label style={S.label} htmlFor="rdate">Tanggal rekap</label>
+                  <label style={S.label} htmlFor="rdate">{period.mode === 'week' ? 'Tanggal dalam minggu' : period.mode === 'month' ? 'Tanggal dalam bulan' : 'Tanggal rekap'}</label>
                   <input type="date" id="rdate" style={S.input} value={rdate} onChange={(e) => changeRdate(e.target.value)} />
                 </div>
                 {rekapKind === 'karyawan' && (<>
@@ -1461,7 +1472,15 @@ export default function Page() {
                   </div>
                 )}
               </div>
-              {/* Pilih rekap di bawah tanggal/pencarian, sebelum daftar catatan */}
+              <div style={{ marginBottom: 14 }}>
+                <label style={S.label}>Tampilan catatan</label>
+                <div style={S.segWrap}>
+                  <button type="button" style={S.segBtn(rekapMode === 'day')} onClick={() => setRekapMode('day')}>Per Hari</button>
+                  <button type="button" style={S.segBtn(rekapMode === 'week')} onClick={() => setRekapMode('week')}>Per Minggu</button>
+                  <button type="button" style={S.segBtn(rekapMode === 'month')} onClick={() => setRekapMode('month')}>Per Bulan</button>
+                </div>
+              </div>
+              {/* Pilih rekap tepat di bawah Tampilan catatan, sebelum daftar catatan */}
               <div style={{ marginBottom: 14 }}>
                 <label style={S.label}>Pilih rekap</label>
                 <div style={S.segWrap}>
@@ -1475,7 +1494,9 @@ export default function Page() {
                   Menutup Kelola menampilkan rekap kembali. */}
               {!((rekapKind === 'karyawan' && showKelolaHasil) || (rekapKind === 'driver' && showKelolaDriver)) && (<>
               <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 12px' }}>
-                Menampilkan catatan tanggal: <b>{period.label}</b> — untuk melihat tanggal lain, ganti kolom tanggal rekap di atas.
+                {period.mode === 'week' ? 'Menampilkan per minggu (Senin–Minggu): ' : period.mode === 'month' ? 'Menampilkan per bulan: ' : 'Menampilkan per hari: '}
+                <b>{period.label}</b>
+                {period.mode === 'week' ? ' — pilih hari apa saja di dalam minggu itu.' : period.mode === 'month' ? ' — pilih hari apa saja di dalam bulan itu.' : ''}
               </p>
               {rekapKind === 'karyawan' && (qName || qMachine) && (
                 <p style={{ fontSize: 13, color: '#4b5563' }}>
@@ -1484,32 +1505,49 @@ export default function Page() {
               )}
 
               {rekapKind === 'karyawan' && (<>
-              <div style={S.secttl}>Shift 1 — {s1.length} catatan</div>
-              {!s1.length && <div style={S.empty}>Belum ada catatan Shift 1 pada tanggal ini.{(qName || qMachine) ? ' untuk pencarian yang aktif.' : ''}</div>}
-              {s1.slice(-showS1).map((e, i) => entryCard(e, false, false, i))}
+              {period.mode !== 'day' && (
+                <div>
+                  <div style={S.secttl}>{period.mode === 'week' ? 'Ringkasan per Hari dalam Minggu' : 'Ringkasan per Hari dalam Bulan'}</div>
+                  <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none' }}>
+                    {period.dates.map((dstr) => {
+                      const dayList = periodEntries.filter((e) => e.date === dstr);
+                      return (
+                        <li key={dstr} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', borderBottom: '1px solid #f3f4f6', fontSize: 14 }}>
+                          <span>{fmtDateLong(dstr)}</span>
+                          <span style={{ fontWeight: 600 }}>{dayList.length ? `${dayList.length} catatan — ${totalsText(totalsOf(dayList))}` : 'Tidak ada catatan'}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              <div style={S.secttl}>Shift 1 — {s1.length} catatan{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
+              {!s1.length && <div style={S.empty}>Belum ada catatan Shift 1{period.mode === 'week' ? ' pada minggu ini.' : period.mode === 'month' ? ' pada bulan ini.' : ' pada tanggal ini.'}{(qName || qMachine) ? ' untuk pencarian yang aktif.' : ''}</div>}
+              {s1.slice(-showS1).map((e, i) => entryCard(e, period.mode !== 'day', false, i))}
               {showMoreBtn(s1.length, showS1, setShowS1, 'catatan')}
               {s1.length > 0 && <div style={S.totals}>Total: <b>{totalsText(totalsOf(s1))}</b></div>}
 
-              <div style={S.secttl}>Shift 2 — {s2.length} catatan</div>
-              {!s2.length && <div style={S.empty}>Belum ada catatan Shift 2 pada tanggal ini.{(qName || qMachine) ? ' untuk pencarian yang aktif.' : ''}</div>}
-              {s2.slice(-showS2).map((e, i) => entryCard(e, false, false, i))}
+              <div style={S.secttl}>Shift 2 — {s2.length} catatan{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
+              {!s2.length && <div style={S.empty}>Belum ada catatan Shift 2{period.mode === 'week' ? ' pada minggu ini.' : period.mode === 'month' ? ' pada bulan ini.' : ' pada tanggal ini.'}{(qName || qMachine) ? ' untuk pencarian yang aktif.' : ''}</div>}
+              {s2.slice(-showS2).map((e, i) => entryCard(e, period.mode !== 'day', false, i))}
               {showMoreBtn(s2.length, showS2, setShowS2, 'catatan')}
               {s2.length > 0 && <div style={S.totals}>Total: <b>{totalsText(totalsOf(s2))}</b></div>}
               </>)}
 
               {rekapKind === 'driver' && (<>
-              <div style={S.secttl}>Rekap Pengiriman Driver &amp; Ekspedisi — {periodDriversAll.length} pengiriman</div>
+              <div style={S.secttl}>Rekap Pengiriman Driver &amp; Ekspedisi — {periodDriversAll.length} pengiriman{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
               <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 10px' }}>
-                Tanggal ini: <b>Diantar Driver {periodDriverCount} pengiriman</b> · <b>Diambil Ekspedisi {periodEkspedisiCount} pengiriman</b>.
+                Periode ini: <b>Diantar Driver {periodDriverCount} pengiriman</b> · <b>Diambil Ekspedisi {periodEkspedisiCount} pengiriman</b>.
               </p>
               {qDriver && <p style={{ fontSize: 13, color: '#4b5563' }}>Pencarian pengiriman “{dsearch.trim()}” — ditemukan <b>{periodDrivers.length}</b> pengiriman. Daftar pengiriman di bawah hanya untuk yang cocok.</p>}
-              {!periodDrivers.length && <div style={S.empty}>{qDriver ? 'Tidak ada pengiriman yang cocok dengan pencarian.' : 'Tidak ada pengiriman yang dicatat pada tanggal ini.'}</div>}
-              {periodDrivers.slice(-showDrv).map((d, i) => driverCard(d, false, false, i))}
+              {!periodDrivers.length && <div style={S.empty}>{qDriver ? 'Tidak ada pengiriman yang cocok dengan pencarian.' : period.mode === 'week' ? 'Tidak ada pengiriman yang dicatat pada minggu ini.' : period.mode === 'month' ? 'Tidak ada pengiriman yang dicatat pada bulan ini.' : 'Tidak ada pengiriman yang dicatat pada tanggal ini.'}</div>}
+              {periodDrivers.slice(-showDrv).map((d, i) => driverCard(d, period.mode !== 'day', false, i))}
               {showMoreBtn(periodDrivers.length, showDrv, setShowDrv, 'pengiriman')}
               </>)}
 
               {rekapKind === 'karyawan' && (<>
-              <div style={S.secttl}>Peringkat per Karyawan (gabungan Shift 1 + 2)</div>
+              <div style={S.secttl}>{period.mode === 'week' ? 'Peringkat per Karyawan — Minggu Ini (gabungan Shift 1 + 2)' : period.mode === 'month' ? 'Peringkat per Karyawan — Bulan Ini (gabungan Shift 1 + 2)' : 'Peringkat per Karyawan (gabungan Shift 1 + 2)'}</div>
               {rankBlock(rekapRank)}
               </>)}
 
