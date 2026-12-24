@@ -66,8 +66,11 @@ function monthRange(dateStr) {
 /* ---------- Pengisian bebas waktu ----------
    Tidak ada aturan jendela shift terbuka/tertutup (dihilangkan 24 Des 2026
    atas permintaan Rizky, sama seperti Laporan Pabrik Cikupa): isian hasil
-   kerja dan driver bisa dilakukan kapan saja, tanggal dan jam bebas
-   dipilih. Kolom Shift 1/Shift 2 tetap sebagai keterangan shift pekerjaan. */
+   kerja dan driver bisa dilakukan kapan saja, tanggal bebas dipilih.
+   Kolom waktu/jam di form Input Hasil dihilangkan 24 Des 2026 atas
+   permintaan Rizky; jam catatan lama tetap tersimpan dan terbaca,
+   isian baru tanpa jam. Kolom Shift 1/Shift 2 tetap sebagai keterangan
+   shift pekerjaan. */
 
 const UNIT_ORDER = ['pcs', 'dus', 'roll', 'ball', 'pack'];
 const UNITS = ['pcs', 'roll', 'dus', 'pack', 'ball'];
@@ -366,7 +369,9 @@ export default function Page() {
   const clockDate = `${DAY_NAMES[wib.weekday] || wib.weekday}, ${Number(wib.day)} ${MONTH_NAMES[Number(wib.month) - 1]} ${wib.year}`;
 
   /* ---------- Form Input Hasil ---------- */
-  // Tanggal dan jam bebas dipilih kapan saja; shift hanya keterangan.
+  // Tanggal bebas dipilih kapan saja; shift hanya keterangan.
+  // Kolom waktu tidak ditampilkan; fTime hanya mempertahankan jam catatan
+  // lama saat edit, isian baru tersimpan tanpa jam.
   const effShift = fShift === 2 ? 2 : 1;
 
   function resetWorkForm(keepDateShift) {
@@ -862,12 +867,12 @@ export default function Page() {
               <p style={S.hint}>Satu catatan bisa diisi beberapa nama bila pekerjaan dikerjakan bersama. Hasil boleh dikosongkan bila pekerjaan hanya berupa keterangan.</p>
               {free && (
                 <div style={S.locknote}>
-                  <strong>Kelola (edit/hapus)</strong> — tanggal dan jam bisa diatur bebas, termasuk untuk isian telat.
+                  <strong>Kelola (edit/hapus)</strong> — tanggal bisa diatur bebas, termasuk untuk isian telat.
                 </div>
               )}
               {!free && (
                 <div style={S.locknote}>
-                  <strong>Karyawan bisa isi sendiri kapan saja</strong> — tanggal dan jam bebas dipilih, tidak ada batas waktu shift. Membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
+                  <strong>Karyawan bisa isi sendiri kapan saja</strong> — tanggal bebas dipilih, tidak ada batas waktu shift. Membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
                 </div>
               )}
               <div style={S.grid2}>
@@ -878,10 +883,6 @@ export default function Page() {
                     onChange={(e) => setFDate(e.target.value)}
                   />
                   <p style={S.fieldHint}>Tanggal bebas dipilih.</p>
-                </div>
-                <div>
-                  <label style={S.label} htmlFor="wtime">Waktu (boleh diatur bebas)</label>
-                  <input type="time" id="wtime" style={S.input} value={fTime} onChange={(e) => setFTime(e.target.value)} />
                 </div>
                 <div>
                   <label style={S.label}>Shift <span style={S.req}>*</span></label>
