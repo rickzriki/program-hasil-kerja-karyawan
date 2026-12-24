@@ -79,41 +79,44 @@ const GREEN = '#15803d';
 const GREEN_DARK = '#166534';
 
 const S = {
-  header: { background: '#fff', borderBottom: `2px solid ${GREEN_DARK}` },
+  header: { background: 'linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%)', borderBottom: `2px solid ${GREEN_DARK}`, position: 'sticky', top: 0, zIndex: 40, boxShadow: '0 2px 10px rgba(22,101,52,.12)' },
   headerInner: { maxWidth: 1080, margin: '0 auto', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   brandName: { fontWeight: 800, fontSize: 16, color: '#111827' },
   brandSub: { fontSize: 12, color: '#6b7280' },
-  nav: { display: 'flex', gap: 4, marginLeft: 'auto', flexWrap: 'wrap' },
+  nav: { display: 'flex', gap: 6, marginLeft: 'auto', flexWrap: 'wrap' },
   navBtn: (active) => ({
-    display: 'flex', alignItems: 'center', gap: 7, padding: '10px 12px', background: 'none', border: 0,
-    borderBottom: active ? `3px solid ${GREEN}` : '3px solid transparent',
-    color: active ? GREEN : '#6b7280', fontWeight: active ? 700 : 500, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit',
+    display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 14px', borderRadius: 999,
+    background: active ? `linear-gradient(135deg, ${GREEN} 0%, ${GREEN_DARK} 100%)` : 'rgba(255,255,255,.75)',
+    border: active ? '1px solid transparent' : '1px solid #bbf7d0',
+    color: active ? '#fff' : GREEN_DARK, fontWeight: active ? 800 : 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit',
+    boxShadow: active ? '0 3px 8px rgba(22,101,52,.30)' : 'none',
   }),
-  main: { background: '#f3f4f6', minHeight: 'calc(100vh - 65px)' },
+  main: { background: 'linear-gradient(180deg, #f0fdf4 0%, #f3f4f6 220px)', minHeight: 'calc(100vh - 65px)' },
   col: { maxWidth: 1080, margin: '0 auto', padding: '28px 16px 40px' },
   h1: { fontSize: 26, fontWeight: 800, color: '#111827', margin: '0 0 6px' },
   lead: { color: '#4b5563', fontSize: 15, margin: '0 0 20px' },
-  panel: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.05)', marginBottom: 16 },
-  h3: { margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: '#111827' },
+  panel: { background: '#fff', border: '1px solid #d1fae5', borderRadius: 16, padding: 20, boxShadow: '0 4px 16px rgba(22,101,52,.08)', marginBottom: 16 },
+  h3: { margin: '0 0 14px', fontSize: 17, fontWeight: 800, color: '#111827', borderLeft: `4px solid ${GREEN}`, paddingLeft: 10, lineHeight: 1.35 },
   label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 },
   input: { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 15, boxSizing: 'border-box', marginBottom: 10, fontFamily: 'inherit', background: '#fff', color: '#111827' },
   textarea: { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 15, boxSizing: 'border-box', marginBottom: 10, fontFamily: 'inherit', minHeight: 64, background: '#fff', color: '#111827' },
-  btn: { padding: '10px 18px', borderRadius: 8, border: 0, fontSize: 15, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: GREEN, color: '#fff' },
-  btnSmall: { padding: '7px 12px', borderRadius: 8, border: 0, fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: GREEN, color: '#fff' },
-  btnSec: { padding: '7px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: '#fff', color: '#374151' },
+  btn: { padding: '11px 18px', borderRadius: 10, border: 0, fontSize: 15, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: `linear-gradient(135deg, ${GREEN} 0%, ${GREEN_DARK} 100%)`, color: '#fff', boxShadow: '0 3px 8px rgba(22,101,52,.25)', display: 'inline-flex', alignItems: 'center', gap: 8 },
+  btnSmall: { padding: '8px 13px', borderRadius: 9, border: 0, fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: `linear-gradient(135deg, ${GREEN} 0%, ${GREEN_DARK} 100%)`, color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6 },
+  btnSec: { padding: '8px 13px', borderRadius: 9, border: '1px solid #86efac', fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: '#f0fdf4', color: GREEN_DARK, display: 'inline-flex', alignItems: 'center', gap: 6 },
   btnDanger: { padding: '7px 12px', borderRadius: 8, border: 0, fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: '#dc2626', color: '#fff' },
   btnIconDanger: { width: 36, height: 38, padding: 0, borderRadius: 8, border: 0, cursor: 'pointer', fontFamily: 'inherit', background: '#dc2626', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   segBtn: (active) => ({
-    padding: '8px 14px', borderRadius: 8, border: 0, fontSize: 14, cursor: 'pointer', fontWeight: 700,
-    fontFamily: 'inherit', background: active ? GREEN : '#e5e7eb', color: active ? '#fff' : '#374151',
+    padding: '8px 14px', borderRadius: 999, border: 0, fontSize: 14, cursor: 'pointer', fontWeight: 700,
+    fontFamily: 'inherit', background: active ? `linear-gradient(135deg, ${GREEN} 0%, ${GREEN_DARK} 100%)` : '#e5e7eb', color: active ? '#fff' : '#374151',
+    boxShadow: active ? '0 3px 8px rgba(22,101,52,.25)' : 'none',
   }),
-  segWrap: { display: 'inline-flex', gap: 6, padding: 4, background: '#f3f4f6', borderRadius: 10, marginBottom: 10, flexWrap: 'wrap' },
+  segWrap: { display: 'inline-flex', gap: 6, padding: 4, background: '#ecfdf5', border: '1px solid #d1fae5', borderRadius: 999, marginBottom: 10, flexWrap: 'wrap' },
   err: { color: '#dc2626', fontSize: 13, margin: '8px 0' },
   ok: { color: GREEN_DARK, fontSize: 13, margin: '8px 0' },
   hint: { fontSize: 13, color: '#6b7280', lineHeight: 1.5, margin: '0 0 12px' },
   fieldHint: { fontSize: 12, color: '#6b7280', margin: '-4px 0 10px' },
   req: { color: '#dc2626' },
-  entry: { border: '1px solid #e5e7eb', borderRadius: 10, padding: '12px 14px', marginBottom: 10, background: '#fff' },
+  entry: { border: '1px solid #d1fae5', borderLeft: `4px solid ${GREEN}`, borderRadius: 12, padding: '13px 15px', marginBottom: 10, background: '#fff' },
   entryTop: { display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' },
   job: { fontWeight: 700, fontSize: 15, color: '#111827' },
   who: { fontSize: 13, color: '#4b5563', marginTop: 2 },
@@ -122,11 +125,11 @@ const S = {
   qty: { fontWeight: 800, fontSize: 15, color: GREEN_DARK, whiteSpace: 'nowrap' },
   qtyNone: { fontWeight: 600, fontSize: 13, color: '#6b7280', whiteSpace: 'nowrap' },
   dateTag: { display: 'inline-block', fontSize: 12, fontWeight: 700, color: GREEN_DARK, background: '#dcfce7', borderRadius: 6, padding: '2px 8px', marginBottom: 6 },
-  secttl: { fontSize: 15, fontWeight: 800, color: '#111827', margin: '20px 0 10px' },
+  secttl: { fontSize: 15, fontWeight: 800, color: GREEN_DARK, margin: '20px 0 10px', borderLeft: `4px solid ${GREEN}`, paddingLeft: 10 },
   totals: { fontSize: 14, color: '#111827', padding: '8px 0' },
   empty: { color: '#6b7280', fontSize: 14, padding: '10px 0' },
   rankUnit: { fontWeight: 800, fontSize: 13, color: GREEN_DARK, textTransform: 'uppercase', letterSpacing: 1, margin: '12px 0 4px' },
-  rankLi: { display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', borderBottom: '1px solid #f3f4f6', fontSize: 14 },
+  rankLi: { display: 'flex', justifyContent: 'space-between', gap: 10, padding: '7px 10px', borderRadius: 8, fontSize: 14 },
   pill: (open) => ({
     display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600,
     color: open ? GREEN_DARK : '#6b7280', background: open ? '#dcfce7' : '#f3f4f6',
@@ -139,7 +142,34 @@ const S = {
   },
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 16px' },
   locknote: { background: '#fffbeb', border: '1px solid #fde68a', borderLeft: '4px solid #d97706', borderRadius: 8, padding: '12px 14px', fontSize: 14, color: '#4b5563', lineHeight: 1.5, marginBottom: 16 },
+  statGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14, marginBottom: 16 },
+  statCard: { background: '#fff', border: '1px solid #d1fae5', borderRadius: 16, padding: '18px 20px', boxShadow: '0 4px 16px rgba(22,101,52,.08)', display: 'flex', alignItems: 'center', gap: 16 },
+  statIcon: { width: 54, height: 54, borderRadius: 16, background: `linear-gradient(135deg, ${GREEN} 0%, ${GREEN_DARK} 100%)`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', boxShadow: '0 4px 10px rgba(22,101,52,.30)' },
+  statNum: { fontSize: 36, fontWeight: 800, color: '#111827', lineHeight: 1.05 },
+  statLbl: { fontSize: 14, fontWeight: 700, color: GREEN_DARK, marginTop: 2 },
+  statSub: { fontSize: 13, color: '#6b7280', marginTop: 2, lineHeight: 1.45 },
+  shortcutGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 },
+  shortcut: { background: '#fff', border: '1px solid #d1fae5', borderRadius: 16, padding: '18px 20px', boxShadow: '0 4px 16px rgba(22,101,52,.08)', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 14, width: '100%', boxSizing: 'border-box' },
+  shortcutTtl: { fontSize: 16, fontWeight: 800, color: '#111827' },
+  shortcutSub: { fontSize: 13, color: '#6b7280', marginTop: 2, lineHeight: 1.45 },
 };
+
+/* Ikon SVG garis (percantik 24 Des 2026, seperti Laporan Pabrik Cikupa). */
+const ICON_PATHS = {
+  home: 'M3 10.5 12 3l9 7.5M5 9.5V21h5v-6h4v6h5V9.5',
+  clipboard: 'M9 4h6M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1Zm7 2h2a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2m3 9 2 2 4-4',
+  truck: 'M2 6h12v10H2zM14 10h4l4 4v2h-8M6 19a2 2 0 1 0 0-.01M18 19a2 2 0 1 0 0-.01M2 16h2m4 0h6m4 0h4',
+  chart: 'M4 20V10m6 10V4m6 16v-8m4 8H2',
+  download: 'M12 3v12m0 0 5-5m-5 5-5-5M4 19h16',
+  users: 'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+};
+function Icon({ name, size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: '0 0 auto' }}>
+      <path d={ICON_PATHS[name] || ICON_PATHS.home} />
+    </svg>
+  );
+}
 
 /* Keterangan barang pengiriman (24 Des 2026): entri baru memakai daftar
    baris seperti menu belanja — items: [{ dest, name, qty, unit }] (tujuan per baris, satu pengiriman bisa beberapa tujuan) — tampil
@@ -258,13 +288,20 @@ export default function Page() {
   const [dEditId, setDEditId] = useState(null);
 
   // Beranda & Rekap
-  const [leadPeriod, setLeadPeriod] = useState('hari'); // hari | minggu | bulan
+  // Export/unduh laporan ada di Beranda (dipindah dari Hasil Rekap 24 Des 2026)
+  const [exDate, setExDate] = useState('');
+  const [exMode, setExMode] = useState('day'); // day | week | month
   const [rekapKind, setRekapKind] = useState('karyawan'); // karyawan | driver — dua pilihan rekap terpisah
   const [rekapMode, setRekapMode] = useState('day'); // day | week | month
   const [rdate, setRdate] = useState('');
   const [rsearch, setRsearch] = useState('');
   const [rmachine, setRmachine] = useState('');
   const [dsearch, setDsearch] = useState(''); // cari tujuan / nama driver / ekspedisi di rekap pengiriman
+  // Daftar rekap panjang tampil sebagian dulu (10 terakhir), sisanya
+  // dibuka bertahap lewat tombol "Tampilkan lebih banyak" (24 Des 2026).
+  const [showS1, setShowS1] = useState(10);
+  const [showS2, setShowS2] = useState(10);
+  const [showDrv, setShowDrv] = useState(10);
 
   const loadedRef = useRef(false);
   const docRef = useRef(doc);
@@ -305,9 +342,12 @@ export default function Page() {
       if (!fDate) setFDate(todayWIB());
       if (!dDate) setDDate(todayWIB());
       if (!rdate) setRdate(todayWIB());
+      if (!exDate) setExDate(todayWIB());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
+
+  useEffect(() => { setShowS1(10); setShowS2(10); setShowDrv(10); }, [rdate, rekapMode, rekapKind, rsearch, rmachine, dsearch]);
 
   async function saveDoc(next, opts) {
     // Id yang hilang dari dokumen lokal = penghapusan yang disengaja.
@@ -565,35 +605,67 @@ export default function Page() {
     setDDate(v);
   }
 
-  /* ---------- Beranda: leaderboard + riwayat ---------- */
-  const leadRange = useMemo(() => {
-    const t = todayWIB();
-    if (leadPeriod === 'minggu') {
-      const w = weekRange(t);
-      return { start: w.start, end: w.end, label: `${fmtDateLong(w.start)} – ${fmtDateLong(w.end)}` };
-    }
-    if (leadPeriod === 'bulan') {
-      const start = `${t.slice(0, 8)}01`;
-      const y = Number(t.slice(0, 4)) + (t.slice(5, 7) === '12' ? 1 : 0);
-      const nmFirst = t.slice(5, 7) === '12' ? `${y}-01-01` : `${t.slice(0, 5)}${pad(Number(t.slice(5, 7)) + 1)}-01`;
-      return { start, end: shiftDateStr(nmFirst, -1), label: `${MONTH_NAMES[Number(t.slice(5, 7)) - 1]} ${t.slice(0, 4)}` };
-    }
-    return { start: t, end: t, label: fmtDateLong(t) };
-  }, [leadPeriod]);
-  const leadEntries = useMemo(
-    () => entries.filter((e) => e.date >= leadRange.start && e.date <= leadRange.end),
-    [entries, leadRange]
+  /* ---------- Beranda: ringkasan hari ini + export laporan ----------
+     Urutan Beranda (24 Des 2026): ringkasan hari ini, export/unduh
+     laporan, jalan pintas menu. Export dipindah dari Hasil (Rekap). */
+  const todayStr = todayWIB();
+  const todayEntries = useMemo(() => entries.filter((e) => e.date === todayStr), [entries, todayStr]);
+  const todayReported = useMemo(() => {
+    const st = new Set();
+    todayEntries.forEach((e) => e.names.forEach((n) => st.add(n)));
+    return st.size;
+  }, [todayEntries]);
+  const todayDrivers = useMemo(() => driverEntries.filter((d) => d.date === todayStr), [driverEntries, todayStr]);
+  const todayDriverCount = todayDrivers.filter((d) => shipType(d) === 'driver').length;
+  const todayEkspedisiCount = todayDrivers.filter((d) => shipType(d) === 'ekspedisi').length;
+
+  // Peringkat 1 karyawan di Beranda: hari ini; bila hari ini belum ada
+  // hasil terukur, memakai bulan ini. Periode disebut jelas di tampilan.
+  const todayRank = useMemo(() => rankingGroups(todayEntries), [todayEntries]);
+  const monthEntries = useMemo(
+    () => entries.filter((e) => e.date.slice(0, 7) === todayStr.slice(0, 7)),
+    [entries, todayStr]
   );
-  const leadReported = useMemo(() => {
-    const s = new Set();
-    leadEntries.forEach((e) => e.names.forEach((n) => s.add(n)));
-    return s.size;
-  }, [leadEntries]);
-  const leadRank = useMemo(() => rankingGroups(leadEntries), [leadEntries]);
-  const historySorted = useMemo(
-    () => [...entries].sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : 0)),
-    [entries]
+  const monthRank = useMemo(() => rankingGroups(monthEntries), [monthEntries]);
+  const topRank = todayRank.length
+    ? { label: `Hari Ini — ${fmtDateLong(todayStr)}`, rank: todayRank }
+    : { label: `Bulan Ini — ${MONTH_NAMES[Number(todayStr.slice(5, 7)) - 1]} ${todayStr.slice(0, 4)}`, rank: monthRank };
+
+  const exPeriod = useMemo(() => {
+    const base = exDate || todayWIB();
+    if (exMode === 'week') {
+      const w = weekRange(base);
+      const dates = [];
+      for (let i = 0; i < 7; i++) dates.push(shiftDateStr(w.start, i));
+      return { mode: 'week', base, start: w.start, end: w.end, dates, label: `${fmtDateLong(w.start)} – ${fmtDateLong(w.end)}` };
+    }
+    if (exMode === 'month') {
+      const m = monthRange(base);
+      const dates = [];
+      let d = m.start;
+      while (d <= m.end) { dates.push(d); d = shiftDateStr(d, 1); }
+      return { mode: 'month', base, start: m.start, end: m.end, dates, label: `${MONTH_NAMES[Number(base.slice(5, 7)) - 1]} ${base.slice(0, 4)}` };
+    }
+    return { mode: 'day', base, start: base, end: base, dates: [base], label: fmtDateLong(base) };
+  }, [exMode, exDate]);
+  const exFileSlug = exPeriod.mode === 'week' ? `mingguan-${exPeriod.start}-sd-${exPeriod.end}` : exPeriod.mode === 'month' ? `bulanan-${exPeriod.start.slice(0, 7)}` : exPeriod.start;
+  const exEntries = useMemo(
+    () => entries
+      .filter((e) => exPeriod.dates.indexOf(e.date) > -1)
+      .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.shift - b.shift)),
+    [entries, exPeriod]
   );
+  const exDrivers = useMemo(
+    () => driverEntries
+      .filter((d) => exPeriod.dates.indexOf(d.date) > -1)
+      .sort((a, b) => (a.date < b.date ? -1 : (a.date > b.date ? 1 : 0))),
+    [driverEntries, exPeriod]
+  );
+  const exDriverCount = exDrivers.filter((d) => shipType(d) === 'driver').length;
+  const exEkspedisiCount = exDrivers.filter((d) => shipType(d) === 'ekspedisi').length;
+  const exS1 = exEntries.filter((e) => e.shift === 1);
+  const exS2 = exEntries.filter((e) => e.shift === 2);
+  const exRank = useMemo(() => rankingGroups(exEntries), [exEntries]);
 
   /* ---------- Rekap ---------- */
   const period = useMemo(() => {
@@ -613,7 +685,6 @@ export default function Page() {
     }
     return { mode: 'day', base, start: base, end: base, dates: [base], label: fmtDateLong(base) };
   }, [rekapMode, rdate]);
-  const periodFileSlug = period.mode === 'week' ? `mingguan-${period.start}-sd-${period.end}` : period.mode === 'month' ? `bulanan-${period.start.slice(0, 7)}` : period.start;
   const qName = rsearch.trim().toLowerCase();
   const qMachine = rmachine.trim().toLowerCase();
   const matchesSearch = (e) => {
@@ -647,13 +718,22 @@ export default function Page() {
   const s2 = periodEntries.filter((e) => e.shift === 2);
   const rekapRank = useMemo(() => rankingGroups(periodEntries), [periodEntries]);
 
-  /* ---------- Laporan & unduhan (mengikuti periode + filter aktif) ---------- */
-  function buildReport() {
+  /* ---------- Laporan & unduhan (di Beranda, mengikuti tanggal + periode export) ---------- */
+  function buildReport(kind) {
+    const period = exPeriod;
+    const periodEntries = exEntries;
+    const periodDrivers = exDrivers;
+    const periodDriversAll = exDrivers;
+    const periodDriverCount = exDriverCount;
+    const periodEkspedisiCount = exEkspedisiCount;
+    const s1 = exS1;
+    const s2 = exS2;
+    const rekapRank = exRank;
     const isWeek = period.mode === 'week';
     const isMonth = period.mode === 'month';
     const isMulti = isWeek || isMonth;
     const lines = [];
-    const isDriverRekap = rekapKind === 'driver';
+    const isDriverRekap = kind === 'driver';
     lines.push(isDriverRekap
       ? (period.mode === 'week'
         ? `🚚 Rekap Driver Pengiriman — Per Minggu (Senin–Minggu) — ${period.label}`
@@ -665,8 +745,6 @@ export default function Page() {
         : period.mode === 'month'
           ? `👷 Laporan Hasil Kerja — Per Bulan — ${period.label}`
           : `👷 Laporan Hasil Kerja — Per Hari — ${period.label}`));
-    if (!isDriverRekap && qName) lines.push(`🔎 Pencarian nama karyawan: “${rsearch.trim()}” — hanya catatan yang memuat nama itu.`);
-    if (!isDriverRekap && qMachine) lines.push(`🔎 Pencarian nama mesin: “${rmachine.trim()}” — hanya catatan dengan nama mesin itu.`);
     lines.push('');
     const block = (title, list) => {
       lines.push(`👷 ${title}${isWeek ? ` — Minggu ${period.label}` : ` — ${period.label}`}`);
@@ -698,7 +776,6 @@ export default function Page() {
     if (isDriverRekap) lines.push('🚚 Rekap Pengiriman Driver & Ekspedisi');
     if (isDriverRekap) {
       lines.push(`Diantar Driver: ${periodDriverCount} pengiriman · Diambil Ekspedisi: ${periodEkspedisiCount} pengiriman.`);
-      if (qDriver) lines.push(`🔎 Pencarian pengiriman: “${dsearch.trim()}” — daftar di bawah hanya yang cocok.`);
       if (!periodDrivers.length) lines.push(isWeek ? 'Minggu ini tidak ada pengiriman yang dicatat.' : isMonth ? 'Bulan ini tidak ada pengiriman yang dicatat.' : 'Hari ini tidak ada pengiriman yang dicatat.');
       periodDrivers.forEach((d, i) => {
         const items = driverItems(d);
@@ -722,12 +799,12 @@ export default function Page() {
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   }
-  function downloadTxt() {
-    downloadFile(rekapKind === 'driver' ? `rekap-driver-pengiriman-${periodFileSlug}.txt` : `laporan-hasil-kerja-${periodFileSlug}.txt`, buildReport());
+  function downloadTxt(kind) {
+    downloadFile(kind === 'driver' ? `rekap-driver-pengiriman-${exFileSlug}.txt` : `laporan-hasil-kerja-${exFileSlug}.txt`, buildReport(kind));
     showToast('Laporan diunduh.');
   }
-  function copyReport() {
-    const text = buildReport();
+  function copyReport(kind) {
+    const text = buildReport(kind);
     const done = () => showToast('Laporan disalin — siap ditempel ke chat.');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, () => { fallbackCopy(text); done(); });
@@ -743,20 +820,28 @@ export default function Page() {
     try { document.execCommand('copy'); } catch {}
     ta.remove();
   }
-  function downloadCsv() {
+  function downloadCsv(kind) {
     const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const rows = [['tanggal', 'jenis', 'shift', 'waktu', 'karyawan', 'nama_mesin', 'pekerjaan_tujuan', 'jumlah', 'satuan', 'keterangan']];
-    if (rekapKind !== 'driver') periodEntries.forEach((e) => {
+    if (kind !== 'driver') exEntries.forEach((e) => {
       rows.push([e.date, 'hasil kerja', e.shift, e.time || '', e.names.join(', '), e.machine || '', e.job, e.qty === null || e.qty === undefined ? '' : e.qty, e.unit || '', e.note || '']);
     });
-    if (rekapKind === 'driver') periodDrivers.forEach((d) => {
+    if (kind === 'driver') exDrivers.forEach((d) => {
       rows.push([d.date, shipType(d) === 'ekspedisi' ? 'diambil ekspedisi' : 'diantar driver', '', '', d.name, '', d.dest, '', '', (d.veh ? `Plat ${d.veh} — ` : '') + (d.resi ? `Resi ${d.resi} — ` : '') + driverNoteText(d)]);
     });
-    downloadFile(rekapKind === 'driver' ? `rekap-driver-pengiriman-${periodFileSlug}.csv` : `hasil-kerja-${periodFileSlug}.csv`, rows.map((r) => r.map(esc).join(',')).join('\n'), 'text/csv;charset=utf-8');
+    downloadFile(kind === 'driver' ? `rekap-driver-pengiriman-${exFileSlug}.csv` : `hasil-kerja-${exFileSlug}.csv`, rows.map((r) => r.map(esc).join(',')).join('\n'), 'text/csv;charset=utf-8');
     showToast('CSV diunduh.');
   }
-  function downloadXlsx() {
+  function downloadXlsx(kind) {
     try {
+      const period = exPeriod;
+      const periodEntries = exEntries;
+      const periodDrivers = exDrivers;
+      const periodDriverCount = exDriverCount;
+      const periodEkspedisiCount = exEkspedisiCount;
+      const s1 = exS1;
+      const s2 = exS2;
+      const rekapRank = exRank;
       const isWeek = period.mode === 'week';
       const isMonth = period.mode === 'month';
       const wb = XLSX.utils.book_new();
@@ -766,7 +851,7 @@ export default function Page() {
         Creator: 'Hasil Kerja Karyawan — PT Meleo Mahkota Abadi',
         CreatedDate: new Date(),
       };
-      const isDriverRekap = rekapKind === 'driver';
+      const isDriverRekap = kind === 'driver';
       const aoaWork = [['Tanggal', 'Shift', 'Waktu', 'Karyawan', 'Nama Mesin', 'Pekerjaan', 'Jumlah', 'Satuan', 'Keterangan']];
       periodEntries.forEach((e) => {
         aoaWork.push([e.date, e.shift, e.time || '', e.names.join(', '), e.machine || '', e.job, e.qty === null || e.qty === undefined ? '' : e.qty, e.unit || '', e.note || '']);
@@ -794,9 +879,6 @@ export default function Page() {
       const aoaSum = [];
       aoaSum.push([isDriverRekap ? 'Rekap Driver Pengiriman — PT Meleo Mahkota Abadi' : 'Rekap Hasil Kerja Karyawan — PT Meleo Mahkota Abadi']);
       aoaSum.push([isWeek ? 'Periode (per minggu)' : isMonth ? 'Periode (per bulan)' : 'Tanggal', period.label]);
-      if (!isDriverRekap && qName) aoaSum.push(['Pencarian nama karyawan', rsearch.trim()]);
-      if (!isDriverRekap && qMachine) aoaSum.push(['Pencarian nama mesin', rmachine.trim()]);
-      if (isDriverRekap && qDriver) aoaSum.push(['Pencarian pengiriman', dsearch.trim()]);
       aoaSum.push([]);
       aoaSum.push(['Ringkasan']);
       if (!isDriverRekap) {
@@ -839,7 +921,7 @@ export default function Page() {
       wsSum['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
       XLSX.utils.book_append_sheet(wb, wsSum, 'Ringkasan');
 
-      XLSX.writeFile(wb, isDriverRekap ? `rekap-driver-pengiriman-${periodFileSlug}.xlsx` : `hasil-kerja-${periodFileSlug}.xlsx`);
+      XLSX.writeFile(wb, isDriverRekap ? `rekap-driver-pengiriman-${exFileSlug}.xlsx` : `hasil-kerja-${exFileSlug}.xlsx`);
       showToast(isDriverRekap ? 'File Excel (.xlsx) diunduh — sheet Pengiriman dan Ringkasan.' : 'File Excel (.xlsx) diunduh — sheet Hasil Kerja dan Ringkasan.');
     } catch {
       showToast('Gagal membuat file Excel — coba lagi, atau pakai Unduh CSV.');
@@ -847,8 +929,21 @@ export default function Page() {
   }
 
   /* ---------- Tampilan ---------- */
-  const entryCard = (e, showDate, showActions) => (
-    <div key={e.id} style={S.entry}>
+  const showMoreBtn = (total, shown, setShown, unit) => (total > 10 ? (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '4px 0 12px' }}>
+      {shown < total && (
+        <button type="button" style={S.btnSec} onClick={() => setShown(shown + 10)}>
+          Tampilkan lebih banyak (sisa {total - shown} {unit} sebelumnya)
+        </button>
+      )}
+      {shown > 10 && (
+        <button type="button" style={S.btnSec} onClick={() => setShown(10)}>Tampilkan lebih sedikit</button>
+      )}
+      <span style={{ fontSize: 13, color: '#6b7280' }}>Menampilkan {Math.min(shown, total)} dari {total} {unit} terakhir.</span>
+    </div>
+  ) : null);
+  const entryCard = (e, showDate, showActions, idx) => (
+    <div key={e.id} style={{ ...S.entry, background: idx % 2 ? '#f0fdf4' : '#fff' }}>
       {showDate && <span style={S.dateTag}>{fmtDateLong(e.date)}</span>}
       <div style={S.entryTop}>
         <div>
@@ -870,8 +965,8 @@ export default function Page() {
     </div>
   );
 
-  const driverCard = (d, showDate, showActions) => (
-    <div key={d.id} style={S.entry}>
+  const driverCard = (d, showDate, showActions, idx) => (
+    <div key={d.id} style={{ ...S.entry, background: idx % 2 ? '#f0fdf4' : '#fff' }}>
       {showDate && <span style={S.dateTag}>{fmtDateLong(d.date)}</span>}
       <div style={S.job}>{d.name} → {d.dest}</div>
       <div style={S.who}>
@@ -903,7 +998,7 @@ export default function Page() {
         <div style={S.rankUnit}>{unit}</div>
         <ol style={{ margin: '0 0 8px', paddingLeft: 0, listStyle: 'none' }}>
           {groups.map((g, i) => (
-            <li key={i} style={S.rankLi}>
+            <li key={i} style={{ ...S.rankLi, background: i % 2 ? '#f0fdf4' : '#fff' }}>
               <span>{i + 1}. {g.names.join(', ')}</span>
               <span style={{ fontWeight: 700 }}>{fmtNum(g.val)} {unit}</span>
             </li>
@@ -1193,14 +1288,15 @@ export default function Page() {
   })() : null;
 
   const tabs = [
-    { id: 'beranda', label: 'Beranda' },
-    { id: 'input', label: 'Input Hasil' },
-    { id: 'driver', label: 'Driver' },
-    { id: 'rekap', label: 'Hasil (Rekap)' },
+    { id: 'beranda', label: 'Beranda', icon: 'home' },
+    { id: 'input', label: 'Input Hasil', icon: 'clipboard' },
+    { id: 'driver', label: 'Driver', icon: 'truck' },
+    { id: 'rekap', label: 'Hasil (Rekap)', icon: 'chart' },
   ];
 
   return (
     <div>
+      <style>{`button{transition:filter .15s ease, box-shadow .15s ease}button:hover{filter:brightness(.97)}input:focus,select:focus,textarea:focus{outline:2px solid #86efac;border-color:#15803d}`}</style>
       <header style={S.header}>
         <div style={S.headerInner}>
           <Logo size={44} />
@@ -1215,7 +1311,7 @@ export default function Page() {
           <nav style={S.nav}>
             {tabs.map((t) => (
               <button key={t.id} type="button" style={S.navBtn(tab === t.id)} onClick={() => { if (t.id !== 'rekap') { if (editId) resetWorkForm(true); if (dEditId) { setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDMsg({ kind: '', text: '' }); } } setTab(t.id); }}>
-                {t.label}
+                <Icon name={t.icon} size={17} />{t.label}
               </button>
             ))}
           </nav>
@@ -1231,23 +1327,103 @@ export default function Page() {
           {/* ============ BERANDA ============ */}
           {tab === 'beranda' && (
             <div>
-              <h1 style={S.h1}>Karyawan Aktif — Hasil Terbanyak</h1>
-              <p style={S.lead}>{leadRange.label} · {leadReported} karyawan sudah melapor · {leadEntries.length} catatan</p>
-              <div style={S.segWrap}>
-                <button type="button" style={S.segBtn(leadPeriod === 'hari')} onClick={() => setLeadPeriod('hari')}>Hari Ini</button>
-                <button type="button" style={S.segBtn(leadPeriod === 'minggu')} onClick={() => setLeadPeriod('minggu')}>Minggu Ini</button>
-                <button type="button" style={S.segBtn(leadPeriod === 'bulan')} onClick={() => setLeadPeriod('bulan')}>Bulan Ini</button>
-              </div>
-              <div style={S.panel}>
-                <h3 style={S.h3}>Peringkat per Karyawan</h3>
-                {rankBlock(leadRank)}
-                <p style={{ ...S.hint, margin: '12px 0 0' }}>Catatan “Tanpa hasil (keterangan saja)” tidak masuk total/peringkat, tetapi karyawannya tetap dihitung sudah melapor.</p>
+              <h1 style={S.h1}>Beranda</h1>
+              <p style={S.lead}>Ringkasan hari ini — {fmtDateLong(todayStr)}</p>
+
+              {/* 1. Ringkasan hari ini */}
+              <div style={S.statGrid}>
+                <div style={S.statCard}>
+                  <div style={S.statIcon}><Icon name="users" size={28} /></div>
+                  <div>
+                    <div style={S.statNum}>{todayEntries.length}</div>
+                    <div style={S.statLbl}>Catatan karyawan hari ini</div>
+                    <div style={S.statSub}>{todayReported} karyawan sudah melapor · Shift 1: {todayEntries.filter((e) => e.shift === 1).length} catatan · Shift 2: {todayEntries.filter((e) => e.shift === 2).length} catatan</div>
+                  </div>
+                </div>
+                <div style={S.statCard}>
+                  <div style={S.statIcon}><Icon name="truck" size={28} /></div>
+                  <div>
+                    <div style={S.statNum}>{todayDrivers.length}</div>
+                    <div style={S.statLbl}>Pengiriman driver/ekspedisi hari ini</div>
+                    <div style={S.statSub}>Diantar Driver: {todayDriverCount} pengiriman · Diambil Ekspedisi: {todayEkspedisiCount} pengiriman</div>
+                  </div>
+                </div>
               </div>
 
-              <h2 style={{ ...S.h1, fontSize: 22, marginTop: 8 }}>Riwayat Lengkap</h2>
-              <p style={S.lead}>{entries.length} catatan · terbaru di atas</p>
-              {!historySorted.length && <div style={S.empty}>Belum ada catatan hasil kerja.</div>}
-              {historySorted.map((e) => entryCard(e, true, false))}
+              {/* Peringkat 1 karyawan */}
+              <div style={S.panel}>
+                <h3 style={S.h3}>Peringkat 1 Karyawan — {topRank.label}</h3>
+                {topRank.rank.length ? topRank.rank.map(({ unit, groups }) => (
+                  <div key={unit} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: '#f0fdf4', marginBottom: 8, fontSize: 15 }}>
+                    <span><b>1. {groups[0].names.join(', ')}</b> <span style={{ color: '#6b7280' }}>({unit})</span></span>
+                    <span style={{ fontWeight: 800, color: '#166534' }}>{fmtNum(groups[0].val)} {unit}</span>
+                  </div>
+                )) : <div style={S.empty}>Belum ada hasil terukur pada periode ini.</div>}
+                <p style={{ ...S.hint, margin: '8px 0 0' }}>Peringkat per satuan hasil; catatan kelompok memberi nilai penuh ke setiap nama, sama seperti peringkat di Hasil (Rekap).</p>
+              </div>
+
+              {/* 2. Export/unduh laporan (dipindah dari Hasil Rekap) */}
+              <div style={S.panel}>
+                <h3 style={S.h3}>Export / Unduh Laporan</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0 16px' }}>
+                  <div>
+                    <label style={S.label} htmlFor="exdate">{exPeriod.mode === 'week' ? 'Tanggal dalam minggu' : exPeriod.mode === 'month' ? 'Tanggal dalam bulan' : 'Tanggal laporan'}</label>
+                    <input type="date" id="exdate" style={S.input} value={exDate} onChange={(e) => setExDate(e.target.value)} />
+                  </div>
+                  <div>
+                    <label style={S.label}>Periode laporan</label>
+                    <div style={S.segWrap}>
+                      <button type="button" style={S.segBtn(exMode === 'day')} onClick={() => setExMode('day')}>Per Hari</button>
+                      <button type="button" style={S.segBtn(exMode === 'week')} onClick={() => setExMode('week')}>Per Minggu</button>
+                      <button type="button" style={S.segBtn(exMode === 'month')} onClick={() => setExMode('month')}>Per Bulan</button>
+                    </div>
+                  </div>
+                </div>
+                <p style={{ fontSize: 14, color: '#111827', margin: '2px 0 14px' }}>
+                  Laporan {exPeriod.mode === 'week' ? 'per minggu (Senin–Minggu)' : exPeriod.mode === 'month' ? 'per bulan' : 'per hari'}: <b>{exPeriod.label}</b> — {exEntries.length} catatan karyawan, {exDrivers.length} pengiriman.
+                </p>
+                <div style={S.secttl}>Laporan Karyawan</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" style={S.btnSmall} onClick={() => downloadTxt('karyawan')}><Icon name="download" size={15} />Unduh Laporan (.txt)</button>
+                  <button type="button" style={S.btnSec} onClick={() => copyReport('karyawan')}>Salin Laporan</button>
+                  <button type="button" style={S.btnSec} onClick={() => downloadCsv('karyawan')}><Icon name="download" size={15} />Unduh CSV</button>
+                  <button type="button" style={S.btnSec} onClick={() => downloadXlsx('karyawan')}><Icon name="download" size={15} />Unduh Excel (.xlsx)</button>
+                </div>
+                <div style={S.secttl}>Laporan Driver Pengiriman</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" style={S.btnSmall} onClick={() => downloadTxt('driver')}><Icon name="download" size={15} />Unduh Laporan (.txt)</button>
+                  <button type="button" style={S.btnSec} onClick={() => copyReport('driver')}>Salin Laporan</button>
+                  <button type="button" style={S.btnSec} onClick={() => downloadCsv('driver')}><Icon name="download" size={15} />Unduh CSV</button>
+                  <button type="button" style={S.btnSec} onClick={() => downloadXlsx('driver')}><Icon name="download" size={15} />Unduh Excel (.xlsx)</button>
+                </div>
+                <p style={{ ...S.hint, margin: '14px 0 0' }}>Laporan karyawan dan laporan driver pengiriman terpisah, mengikuti tanggal dan periode di atas. File Excel karyawan berisi sheet Hasil Kerja dan Ringkasan; file Excel driver berisi sheet Pengiriman dan Ringkasan.</p>
+              </div>
+
+              {/* 3. Jalan pintas menu */}
+              <h3 style={{ ...S.h3, marginTop: 4 }}>Jalan Pintas Menu</h3>
+              <div style={S.shortcutGrid}>
+                <button type="button" style={S.shortcut} onClick={() => setTab('input')}>
+                  <div style={S.statIcon}><Icon name="clipboard" size={26} /></div>
+                  <div>
+                    <div style={S.shortcutTtl}>Input Hasil</div>
+                    <div style={S.shortcutSub}>Catat hasil kerja karyawan</div>
+                  </div>
+                </button>
+                <button type="button" style={S.shortcut} onClick={() => setTab('driver')}>
+                  <div style={S.statIcon}><Icon name="truck" size={26} /></div>
+                  <div>
+                    <div style={S.shortcutTtl}>Driver</div>
+                    <div style={S.shortcutSub}>Catat pengiriman driver &amp; ekspedisi</div>
+                  </div>
+                </button>
+                <button type="button" style={S.shortcut} onClick={() => setTab('rekap')}>
+                  <div style={S.statIcon}><Icon name="chart" size={26} /></div>
+                  <div>
+                    <div style={S.shortcutTtl}>Hasil (Rekap)</div>
+                    <div style={S.shortcutSub}>Lihat rekap dan kelola catatan</div>
+                  </div>
+                </button>
+              </div>
             </div>
           )}
 
@@ -1337,7 +1513,7 @@ export default function Page() {
               </p>
               {rekapKind === 'karyawan' && (qName || qMachine) && (
                 <p style={{ fontSize: 13, color: '#4b5563' }}>
-                  Pencarian {qName ? `nama karyawan “${rsearch.trim()}”` : ''}{qName && qMachine ? ' dan ' : ''}{qMachine ? `nama mesin “${rmachine.trim()}”` : ''} — ditemukan <b>{periodEntries.length}</b> catatan hasil kerja. Total, peringkat, dan unduhan di bawah hanya untuk catatan yang cocok.
+                  Pencarian {qName ? `nama karyawan “${rsearch.trim()}”` : ''}{qName && qMachine ? ' dan ' : ''}{qMachine ? `nama mesin “${rmachine.trim()}”` : ''} — ditemukan <b>{periodEntries.length}</b> catatan hasil kerja. Total dan peringkat di bawah hanya untuk catatan yang cocok.
                 </p>
               )}
 
@@ -1361,12 +1537,14 @@ export default function Page() {
 
               <div style={S.secttl}>Shift 1 — {s1.length} catatan{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
               {!s1.length && <div style={S.empty}>Belum ada catatan Shift 1{period.mode === 'week' ? ' pada minggu ini.' : period.mode === 'month' ? ' pada bulan ini.' : ' pada tanggal ini.'}{(qName || qMachine) ? ' untuk pencarian yang aktif.' : ''}</div>}
-              {s1.map((e) => entryCard(e, period.mode !== 'day', false))}
+              {s1.slice(-showS1).map((e, i) => entryCard(e, period.mode !== 'day', false, i))}
+              {showMoreBtn(s1.length, showS1, setShowS1, 'catatan')}
               {s1.length > 0 && <div style={S.totals}>Total: <b>{totalsText(totalsOf(s1))}</b></div>}
 
               <div style={S.secttl}>Shift 2 — {s2.length} catatan{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
               {!s2.length && <div style={S.empty}>Belum ada catatan Shift 2{period.mode === 'week' ? ' pada minggu ini.' : period.mode === 'month' ? ' pada bulan ini.' : ' pada tanggal ini.'}{(qName || qMachine) ? ' untuk pencarian yang aktif.' : ''}</div>}
-              {s2.map((e) => entryCard(e, period.mode !== 'day', false))}
+              {s2.slice(-showS2).map((e, i) => entryCard(e, period.mode !== 'day', false, i))}
+              {showMoreBtn(s2.length, showS2, setShowS2, 'catatan')}
               {s2.length > 0 && <div style={S.totals}>Total: <b>{totalsText(totalsOf(s2))}</b></div>}
               </>)}
 
@@ -1375,9 +1553,10 @@ export default function Page() {
               <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 10px' }}>
                 Periode ini: <b>Diantar Driver {periodDriverCount} pengiriman</b> · <b>Diambil Ekspedisi {periodEkspedisiCount} pengiriman</b>.
               </p>
-              {qDriver && <p style={{ fontSize: 13, color: '#4b5563' }}>Pencarian pengiriman “{dsearch.trim()}” — ditemukan <b>{periodDrivers.length}</b> pengiriman. Daftar dan unduhan pengiriman di bawah hanya untuk yang cocok.</p>}
+              {qDriver && <p style={{ fontSize: 13, color: '#4b5563' }}>Pencarian pengiriman “{dsearch.trim()}” — ditemukan <b>{periodDrivers.length}</b> pengiriman. Daftar pengiriman di bawah hanya untuk yang cocok.</p>}
               {!periodDrivers.length && <div style={S.empty}>{qDriver ? 'Tidak ada pengiriman yang cocok dengan pencarian.' : period.mode === 'week' ? 'Tidak ada pengiriman yang dicatat pada minggu ini.' : period.mode === 'month' ? 'Tidak ada pengiriman yang dicatat pada bulan ini.' : 'Tidak ada pengiriman yang dicatat pada tanggal ini.'}</div>}
-              {periodDrivers.map((d) => driverCard(d, period.mode !== 'day', false))}
+              {periodDrivers.slice(-showDrv).map((d, i) => driverCard(d, period.mode !== 'day', false, i))}
+              {showMoreBtn(periodDrivers.length, showDrv, setShowDrv, 'pengiriman')}
               </>)}
 
               {rekapKind === 'karyawan' && (<>
@@ -1385,13 +1564,6 @@ export default function Page() {
               {rankBlock(rekapRank)}
               </>)}
 
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
-                <button type="button" style={S.btnSmall} onClick={downloadTxt}>Unduh Laporan (.txt)</button>
-                <button type="button" style={S.btnSec} onClick={copyReport}>Salin Laporan</button>
-                <button type="button" style={S.btnSec} onClick={downloadCsv}>Unduh CSV</button>
-                <button type="button" style={S.btnSec} onClick={downloadXlsx}>Unduh Excel (.xlsx)</button>
-              </div>
-              <p style={{ ...S.hint, margin: '12px 0 0' }}>{rekapKind === 'driver' ? 'Unduhan & salinan hanya berisi rekap Driver Pengiriman (driver & ekspedisi) mengikuti periode dan pencarian yang aktif. File Excel berisi sheet Pengiriman dan Ringkasan.' : 'Unduhan & salinan hanya berisi rekap Karyawan mengikuti periode dan pencarian nama karyawan / nama mesin yang aktif. File Excel berisi sheet Hasil Kerja dan Ringkasan.'}</p>
               </>)}
             </div>
           )}
