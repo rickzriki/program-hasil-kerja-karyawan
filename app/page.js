@@ -222,8 +222,8 @@ export default function Page() {
   const [toast, setToast] = useState('');
   const toastTimer = useRef(null);
 
-  // Tombol Kelola (edit/hapus) di dalam menu masing-masing, seperti
-  // Laporan Pabrik Cikupa — bukan menu tersendiri.
+  // Tombol Kelola (edit/hapus) ada di menu Hasil (Rekap), di bawah kolom
+  // tanggal rekap — bukan menu tersendiri, bukan di Input/Driver.
   const [showKelolaHasil, setShowKelolaHasil] = useState(false);
   const [showKelolaDriver, setShowKelolaDriver] = useState(false);
   const [showKelolaKaryawan, setShowKelolaKaryawan] = useState(false);
@@ -417,10 +417,9 @@ export default function Page() {
     setFMsg({ kind: '', text: '' });
   }
 
-  function submitWork(e) {
+  function submitWork(e, free) {
     e.preventDefault();
     setFMsg({ kind: '', text: '' });
-    const free = showKelolaHasil || !!editId;
     const date = free ? (fDate || todayWIB()) : effWorkDate;
     const names = parseNames(fNames, employees);
     const job = fJob.trim();
@@ -440,7 +439,7 @@ export default function Page() {
     }
     if (!free) {
       const chk = windowCheck(fShift, date);
-      if (!chk.open) return setFMsg({ kind: 'err', text: chk.msg + ' Isian telat bisa dimasukkan lewat tombol Kelola (edit/hapus) di bawah.' });
+      if (!chk.open) return setFMsg({ kind: 'err', text: chk.msg + ' Isian telat bisa dimasukkan lewat tombol Kelola (edit/hapus) di menu Hasil (Rekap).' });
     }
     const wtime = fTime || '';
     const rec = {
@@ -470,7 +469,7 @@ export default function Page() {
     setFUnit(en.unit || 'pcs');
     setFNote(en.note || '');
     setFMsg({ kind: '', text: '' });
-    setTab('input'); setShowKelolaHasil(true);
+    setTab('rekap'); setRekapKind('karyawan'); setShowKelolaHasil(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -481,10 +480,9 @@ export default function Page() {
   }
 
   /* ---------- Form Driver ---------- */
-  function submitDriver(e) {
+  function submitDriver(e, free) {
     e.preventDefault();
     setDMsg({ kind: '', text: '' });
-    const free = showKelolaDriver || !!dEditId;
     const date = free ? (dDate || todayWIB()) : todayWIB();
     const name = dName.trim();
     const dest = dDest.trim();
@@ -496,7 +494,7 @@ export default function Page() {
     if (!name) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Nama ekspedisi wajib diisi.' : 'Nama driver / helper (kenek) wajib diisi.' });
     if (!dest) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Tujuan pelanggan wajib diisi.' : 'Tujuan pengiriman wajib diisi.' });
     if (!free && minutesNowWIB() > 21 * 60) {
-      return setDMsg({ kind: 'err', text: 'Pengiriman driver hanya bisa dicatat sampai pukul 21.00 WIB pada hari yang sama. Catatan telat bisa dimasukkan lewat tombol Kelola (edit/hapus) di bawah.' });
+      return setDMsg({ kind: 'err', text: 'Pengiriman driver hanya bisa dicatat sampai pukul 21.00 WIB pada hari yang sama. Catatan telat bisa dimasukkan lewat tombol Kelola (edit/hapus) di menu Hasil (Rekap).' });
     }
     const rec = { id: dEditId || uid(), date, type, name, dest, veh, resi, note };
     const nextDrivers = dEditId
@@ -519,7 +517,7 @@ export default function Page() {
     setDResi(d.resi || '');
     setDNote(d.note || '');
     setDMsg({ kind: '', text: '' });
-    setTab('driver'); setShowKelolaDriver(true);
+    setTab('rekap'); setRekapKind('driver'); setShowKelolaDriver(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -911,7 +909,7 @@ export default function Page() {
   }
 
   const workForm = (free) => (
-            <form style={S.panel} onSubmit={submitWork} noValidate>
+            <form style={S.panel} onSubmit={(e) => submitWork(e, free)} noValidate>
               <h3 style={S.h3}>{editId ? 'Ubah catatan hasil kerja' : 'Catatan hasil kerja baru'}</h3>
               <p style={S.hint}>Satu catatan bisa diisi beberapa nama bila pekerjaan dikerjakan bersama. Hasil boleh dikosongkan bila pekerjaan hanya berupa keterangan.</p>
               {free && (
@@ -921,7 +919,7 @@ export default function Page() {
               )}
               {!free && (
                 <div style={S.locknote}>
-                  <strong>Karyawan bisa isi sendiri</strong> sesuai jendela shift: Shift 1 di hari kerja sampai pukul 21.00, Shift 2 besoknya pukul 07.30–08.00. Isian telat atau membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di bawah.
+                  <strong>Karyawan bisa isi sendiri</strong> sesuai jendela shift: Shift 1 di hari kerja sampai pukul 21.00, Shift 2 besoknya pukul 07.30–08.00. Isian telat atau membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
                 </div>
               )}
               <div style={S.grid2}>
@@ -1016,7 +1014,7 @@ export default function Page() {
   );
 
   const driverForm = (free) => (
-            <form style={S.panel} onSubmit={submitDriver} noValidate>
+            <form style={S.panel} onSubmit={(e) => submitDriver(e, free)} noValidate>
               <h3 style={S.h3}>{dEditId ? 'Ubah catatan pengiriman' : 'Catatan pengiriman driver & ekspedisi'}</h3>
               <p style={S.hint}>Catat pengiriman yang berangkat pada tanggal kerja ini — diantar driver Meleo, atau barang diambil ekspedisi seperti Lion Parcel dan J&T Cargo.</p>
               {free && (
@@ -1026,7 +1024,7 @@ export default function Page() {
               )}
               {!free && (
                 <div style={S.locknote}>
-                  <strong>Driver / helper bisa isi sendiri</strong> untuk pengiriman hari ini (tutup 21.00 WIB), termasuk barang yang diambil ekspedisi. Catatan telat atau membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di bawah.
+                  <strong>Driver / helper bisa isi sendiri</strong> untuk pengiriman hari ini (tutup 21.00 WIB), termasuk barang yang diambil ekspedisi. Catatan telat atau membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
                 </div>
               )}
               <div style={S.grid2}>
@@ -1116,6 +1114,70 @@ export default function Page() {
             </form>
   );
 
+  const kelolaHasilPanel = showKelolaHasil ? (
+                <div style={S.panel}>
+                  <h3 style={S.h3}>Kelola catatan hasil kerja ({entries.length})</h3>
+                  <p style={S.hint}>Edit/hapus catatan dari sini. Tanggal dan jam pada form di atas bisa diatur bebas, termasuk untuk isian telat.</p>
+                  <label style={S.label} htmlFor="ksearch-hasil">Cari nama / pekerjaan / mesin / tanggal</label>
+                  <input type="text" id="ksearch-hasil" style={S.input} autoComplete="off" placeholder="cth. NOVI, packing, Mesin UV, atau 2026-12-18 — kosongkan untuk terbaru" value={kSearchHasil} onChange={(e) => setKSearchHasil(e.target.value)} />
+                  {(() => {
+                    const q = kSearchHasil.trim().toLowerCase();
+                    const list = historySorted.filter((e) => !q || [e.date, e.job, e.machine, e.note, e.names.join(' ')].some((f) => String(f || '').toLowerCase().includes(q)));
+                    if (!list.length) return <div style={S.empty}>Tidak ada catatan yang cocok.</div>;
+                    return (<>
+                      {list.slice(0, 50).map((e) => entryCard(e, true, true))}
+                      {list.length > 50 && <p style={S.hint}>Menampilkan 50 catatan terbaru dari {list.length} yang cocok — persempit pencarian untuk menemukan catatan lama.</p>}
+                    </>);
+                  })()}
+                </div>
+  ) : null;
+
+  const kelolaKaryawanPanel = showKelolaKaryawan ? (
+                <div style={S.panel} id="kelola-karyawan">
+                  <h3 style={S.h3}>{empEdit ? `Ubah nama karyawan: ${empEdit}` : 'Kelola daftar karyawan'}</h3>
+                  <p style={S.hint}>Daftar ini dipakai untuk pilihan nama dan daftar belum-mengisi pada laporan. Mengganti nama ikut memperbarui nama pada catatan hasil kerja lama; menghapus nama tidak menghapus catatan lamanya.</p>
+                  <form onSubmit={submitEmployee} noValidate>
+                    <label style={S.label} htmlFor="empname">Nama karyawan <span style={S.req}>*</span></label>
+                    <input type="text" id="empname" style={S.input} autoComplete="off" placeholder="cth. NOVI" value={empName} onChange={(e) => setEmpName(e.target.value)} />
+                    {empMsg.text && <div style={empMsg.kind === 'err' ? S.err : S.ok}>{empMsg.text}</div>}
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button type="submit" style={S.btn}>{empEdit ? 'Simpan Perubahan' : 'Tambah Karyawan'}</button>
+                      {empEdit && <button type="button" style={S.btnSec} onClick={() => { setEmpEdit(null); setEmpName(''); setEmpMsg({ kind: '', text: '' }); }}>Batalkan Edit</button>}
+                    </div>
+                  </form>
+                  <div style={S.secttl}>Daftar karyawan ({employees.length})</div>
+                  {!employees.length && <div style={S.empty}>Belum ada karyawan.</div>}
+                  {employees.map((name) => (
+                    <div key={name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: 15 }}>
+                      <span style={{ fontWeight: 600 }}>{name}</span>
+                      <span style={{ display: 'flex', gap: 8 }}>
+                        <button type="button" style={S.btnSec} onClick={() => { setEmpEdit(name); setEmpName(name); setEmpMsg({ kind: '', text: '' }); const el = document.getElementById('kelola-karyawan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>Edit</button>
+                        <button type="button" style={S.btnDanger} onClick={() => deleteEmployee(name)}>Hapus</button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+  ) : null;
+
+  const kelolaDriverPanel = showKelolaDriver ? (
+                <div style={S.panel}>
+                  <h3 style={S.h3}>Kelola catatan pengiriman driver &amp; ekspedisi ({driverEntries.length})</h3>
+                  <p style={S.hint}>Edit/hapus catatan pengiriman dari sini. Tanggal pada form di atas bisa diatur bebas, termasuk untuk catatan telat.</p>
+                  <label style={S.label} htmlFor="ksearch-driver">Cari nama driver / ekspedisi / tujuan / resi / tanggal</label>
+                  <input type="text" id="ksearch-driver" style={S.input} autoComplete="off" placeholder="cth. Ixandi, Lion Parcel, HAVI, atau 2026-12-18 — kosongkan untuk terbaru" value={kSearchDriver} onChange={(e) => setKSearchDriver(e.target.value)} />
+                  {(() => {
+                    const q = kSearchDriver.trim().toLowerCase();
+                    const sorted = [...driverEntries].sort((a, b) => (a.date < b.date ? 1 : -1));
+                    const list = sorted.filter((d) => !q || [d.date, d.name, d.dest, d.veh, d.resi, d.note].some((f) => String(f || '').toLowerCase().includes(q)));
+                    if (!list.length) return <div style={S.empty}>Tidak ada pengiriman yang cocok.</div>;
+                    return (<>
+                      {list.slice(0, 50).map((d) => driverCard(d, true, true))}
+                      {list.length > 50 && <p style={S.hint}>Menampilkan 50 pengiriman terbaru dari {list.length} yang cocok — persempit pencarian untuk menemukan catatan lama.</p>}
+                    </>);
+                  })()}
+                </div>
+  ) : null;
+
   const tabs = [
     { id: 'beranda', label: 'Beranda' },
     { id: 'input', label: 'Input Hasil' },
@@ -1138,7 +1200,7 @@ export default function Page() {
           </div>
           <nav style={S.nav}>
             {tabs.map((t) => (
-              <button key={t.id} type="button" style={S.navBtn(tab === t.id)} onClick={() => setTab(t.id)}>
+              <button key={t.id} type="button" style={S.navBtn(tab === t.id)} onClick={() => { if (t.id !== 'rekap') { if (editId) resetWorkForm(true); if (dEditId) { setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDMsg({ kind: '', text: '' }); } } setTab(t.id); }}>
                 {t.label}
               </button>
             ))}
@@ -1180,82 +1242,14 @@ export default function Page() {
           {/* ============ INPUT HASIL ============ */}
           {tab === 'input' && (
             <div>
-              {workForm(showKelolaHasil || !!editId)}
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-                <button type="button" style={S.btnSec} onClick={() => setShowKelolaHasil(!showKelolaHasil)}>{showKelolaHasil ? 'Tutup Kelola' : 'Kelola (edit/hapus)'}</button>
-                <button type="button" style={S.btnSec} onClick={() => setShowKelolaKaryawan(!showKelolaKaryawan)}>{showKelolaKaryawan ? 'Tutup Kelola Daftar Karyawan' : 'Kelola Daftar Karyawan'}</button>
-              </div>
-              {showKelolaHasil && (
-                <div style={S.panel}>
-                  <h3 style={S.h3}>Kelola catatan hasil kerja ({entries.length})</h3>
-                  <p style={S.hint}>Edit/hapus catatan dari sini. Tanggal dan jam pada form di atas bisa diatur bebas, termasuk untuk isian telat.</p>
-                  <label style={S.label} htmlFor="ksearch-hasil">Cari nama / pekerjaan / mesin / tanggal</label>
-                  <input type="text" id="ksearch-hasil" style={S.input} autoComplete="off" placeholder="cth. NOVI, packing, Mesin UV, atau 2026-12-18 — kosongkan untuk terbaru" value={kSearchHasil} onChange={(e) => setKSearchHasil(e.target.value)} />
-                  {(() => {
-                    const q = kSearchHasil.trim().toLowerCase();
-                    const list = historySorted.filter((e) => !q || [e.date, e.job, e.machine, e.note, e.names.join(' ')].some((f) => String(f || '').toLowerCase().includes(q)));
-                    if (!list.length) return <div style={S.empty}>Tidak ada catatan yang cocok.</div>;
-                    return (<>
-                      {list.slice(0, 50).map((e) => entryCard(e, true, true))}
-                      {list.length > 50 && <p style={S.hint}>Menampilkan 50 catatan terbaru dari {list.length} yang cocok — persempit pencarian untuk menemukan catatan lama.</p>}
-                    </>);
-                  })()}
-                </div>
-              )}
-              {showKelolaKaryawan && (
-                <div style={S.panel} id="kelola-karyawan">
-                  <h3 style={S.h3}>{empEdit ? `Ubah nama karyawan: ${empEdit}` : 'Kelola daftar karyawan'}</h3>
-                  <p style={S.hint}>Daftar ini dipakai untuk pilihan nama dan daftar belum-mengisi pada laporan. Mengganti nama ikut memperbarui nama pada catatan hasil kerja lama; menghapus nama tidak menghapus catatan lamanya.</p>
-                  <form onSubmit={submitEmployee} noValidate>
-                    <label style={S.label} htmlFor="empname">Nama karyawan <span style={S.req}>*</span></label>
-                    <input type="text" id="empname" style={S.input} autoComplete="off" placeholder="cth. NOVI" value={empName} onChange={(e) => setEmpName(e.target.value)} />
-                    {empMsg.text && <div style={empMsg.kind === 'err' ? S.err : S.ok}>{empMsg.text}</div>}
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button type="submit" style={S.btn}>{empEdit ? 'Simpan Perubahan' : 'Tambah Karyawan'}</button>
-                      {empEdit && <button type="button" style={S.btnSec} onClick={() => { setEmpEdit(null); setEmpName(''); setEmpMsg({ kind: '', text: '' }); }}>Batalkan Edit</button>}
-                    </div>
-                  </form>
-                  <div style={S.secttl}>Daftar karyawan ({employees.length})</div>
-                  {!employees.length && <div style={S.empty}>Belum ada karyawan.</div>}
-                  {employees.map((name) => (
-                    <div key={name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: 15 }}>
-                      <span style={{ fontWeight: 600 }}>{name}</span>
-                      <span style={{ display: 'flex', gap: 8 }}>
-                        <button type="button" style={S.btnSec} onClick={() => { setEmpEdit(name); setEmpName(name); setEmpMsg({ kind: '', text: '' }); const el = document.getElementById('kelola-karyawan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>Edit</button>
-                        <button type="button" style={S.btnDanger} onClick={() => deleteEmployee(name)}>Hapus</button>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {workForm(false)}
             </div>
           )}
 
           {/* ============ DRIVER ============ */}
           {tab === 'driver' && (
             <div>
-              {driverForm(showKelolaDriver || !!dEditId)}
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-                <button type="button" style={S.btnSec} onClick={() => setShowKelolaDriver(!showKelolaDriver)}>{showKelolaDriver ? 'Tutup Kelola' : 'Kelola (edit/hapus)'}</button>
-              </div>
-              {showKelolaDriver && (
-                <div style={S.panel}>
-                  <h3 style={S.h3}>Kelola catatan pengiriman driver &amp; ekspedisi ({driverEntries.length})</h3>
-                  <p style={S.hint}>Edit/hapus catatan pengiriman dari sini. Tanggal pada form di atas bisa diatur bebas, termasuk untuk catatan telat.</p>
-                  <label style={S.label} htmlFor="ksearch-driver">Cari nama driver / ekspedisi / tujuan / resi / tanggal</label>
-                  <input type="text" id="ksearch-driver" style={S.input} autoComplete="off" placeholder="cth. Ixandi, Lion Parcel, HAVI, atau 2026-12-18 — kosongkan untuk terbaru" value={kSearchDriver} onChange={(e) => setKSearchDriver(e.target.value)} />
-                  {(() => {
-                    const q = kSearchDriver.trim().toLowerCase();
-                    const sorted = [...driverEntries].sort((a, b) => (a.date < b.date ? 1 : -1));
-                    const list = sorted.filter((d) => !q || [d.date, d.name, d.dest, d.veh, d.resi, d.note].some((f) => String(f || '').toLowerCase().includes(q)));
-                    if (!list.length) return <div style={S.empty}>Tidak ada pengiriman yang cocok.</div>;
-                    return (<>
-                      {list.slice(0, 50).map((d) => driverCard(d, true, true))}
-                      {list.length > 50 && <p style={S.hint}>Menampilkan 50 pengiriman terbaru dari {list.length} yang cocok — persempit pencarian untuk menemukan catatan lama.</p>}
-                    </>);
-                  })()}
-                </div>
-              )}
+              {driverForm(false)}
             </div>
           )}
 
@@ -1299,6 +1293,28 @@ export default function Page() {
                   <label style={S.label} htmlFor="dsearch-top">Cari nama driver / ekspedisi / tujuan / resi</label>
                   <input type="text" id="dsearch-top" style={S.input} autoComplete="off" placeholder="Ketik nama, cth. Ixandi atau Lion Parcel — kosongkan untuk semua" value={dsearch} onChange={(e) => setDsearch(e.target.value)} />
                 </div>
+                )}
+              </div>
+              {/* Kelola (edit/hapus) di bawah kolom tanggal rekap */}
+              <div style={{ marginBottom: 14 }}>
+                {rekapKind === 'karyawan' ? (
+                  <div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+                      <button type="button" style={S.btnSec} onClick={() => setShowKelolaHasil(!showKelolaHasil)}>{showKelolaHasil ? 'Tutup Kelola' : 'Kelola (edit/hapus)'}</button>
+                      <button type="button" style={S.btnSec} onClick={() => setShowKelolaKaryawan(!showKelolaKaryawan)}>{showKelolaKaryawan ? 'Tutup Kelola Daftar Karyawan' : 'Kelola Daftar Karyawan'}</button>
+                    </div>
+                    {showKelolaHasil && workForm(true)}
+                    {kelolaHasilPanel}
+                    {kelolaKaryawanPanel}
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+                      <button type="button" style={S.btnSec} onClick={() => setShowKelolaDriver(!showKelolaDriver)}>{showKelolaDriver ? 'Tutup Kelola' : 'Kelola (edit/hapus)'}</button>
+                    </div>
+                    {showKelolaDriver && driverForm(true)}
+                    {kelolaDriverPanel}
+                  </div>
                 )}
               </div>
               <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 12px' }}>
