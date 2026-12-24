@@ -269,6 +269,7 @@ export default function Page() {
   const [rsearch, setRsearch] = useState('');
   const [rmachine, setRmachine] = useState('');
   const [dsearch, setDsearch] = useState(''); // cari tujuan / nama driver / ekspedisi di rekap pengiriman
+  const [dNameSearch, setDNameSearch] = useState(''); // cari nama driver / ekspedisi di menu Driver
 
   const loadedRef = useRef(false);
   const docRef = useRef(doc);
@@ -1144,9 +1145,18 @@ export default function Page() {
               </div>
               <div style={{ marginTop: 24 }}>
                 <h3 style={{ ...S.h3, fontSize: 15 }}>Pengiriman pada {fmtDateLong(masterOn ? (dDate || todayWIB()) : todayWIB())}</h3>
-                {driverEntries.filter((d) => d.date === (masterOn ? (dDate || todayWIB()) : todayWIB())).length === 0
-                  ? <div style={S.empty}>Belum ada pengiriman yang dicatat pada tanggal ini.</div>
-                  : driverEntries.filter((d) => d.date === (masterOn ? (dDate || todayWIB()) : todayWIB())).map((d) => driverCard(d, false))}
+                <div>
+                  <label style={S.label} htmlFor="dname-search">Cari nama driver / ekspedisi</label>
+                  <input type="text" id="dname-search" style={S.input} autoComplete="off" placeholder="Ketik nama, cth. Ixandi atau Lion Parcel — kosongkan untuk semua" value={dNameSearch} onChange={(e) => setDNameSearch(e.target.value)} />
+                </div>
+                {(() => {
+                  const dayList = driverEntries.filter((d) => d.date === (masterOn ? (dDate || todayWIB()) : todayWIB()));
+                  const q = dNameSearch.trim().toLowerCase();
+                  const shown = q ? dayList.filter((d) => String(d.name || '').toLowerCase().includes(q)) : dayList;
+                  if (!dayList.length) return <div style={S.empty}>Belum ada pengiriman yang dicatat pada tanggal ini.</div>;
+                  if (!shown.length) return <div style={S.empty}>Tidak ada pengiriman atas nama “{dNameSearch.trim()}” pada tanggal ini.</div>;
+                  return shown.map((d) => driverCard(d, false));
+                })()}
               </div>
             </form>
           )}
