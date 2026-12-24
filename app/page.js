@@ -255,7 +255,9 @@ export default function Page() {
   const [dDate, setDDate] = useState('');
   const [dName, setDName] = useState('');
   const [dDest, setDDest] = useState('');
+  const [dType, setDType] = useState('driver'); // 'driver' (Diantar Driver) | 'ekspedisi' (Diambil Ekspedisi)
   const [dVeh, setDVeh] = useState('');
+  const [dResi, setDResi] = useState('');
   const [dNote, setDNote] = useState('');
   const [dMsg, setDMsg] = useState({ kind: '', text: '' });
   const [dEditId, setDEditId] = useState(null);
@@ -266,6 +268,7 @@ export default function Page() {
   const [rdate, setRdate] = useState('');
   const [rsearch, setRsearch] = useState('');
   const [rmachine, setRmachine] = useState('');
+  const [dsearch, setDsearch] = useState(''); // cari tujuan / nama driver / ekspedisi di rekap pengiriman
 
   const loadedRef = useRef(false);
   const docRef = useRef(doc);
@@ -380,6 +383,17 @@ export default function Page() {
 
   const { employees, entries, driverEntries } = doc;
 
+  /* Jenis pengiriman: entri lama (sebelum 24 Des 2026) belum punya penanda
+     type — semuanya pengiriman driver Meleo, jadi dibaca Diantar Driver. */
+  const shipType = (d) => (d && d.type === 'ekspedisi' ? 'ekspedisi' : 'driver');
+  const shipLabel = (d) => (shipType(d) === 'ekspedisi' ? 'Diambil Ekspedisi' : 'Diantar Driver');
+  const ekspedisiNames = useMemo(() => {
+    const names = new Set(['Lion Parcel', 'J&T Cargo']);
+    driverEntries.forEach((d) => { if (shipType(d) === 'ekspedisi' && d.name) names.add(d.name.trim()); });
+    return [...names].sort((a, b) => a.localeCompare(b));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [driverEntries]);
+
   /* ---------- Jam & status jendela ---------- */
   const wib = wibParts(now);
   const clockTime = `${wib.hour === '24' ? '00' : wib.hour}:${wib.minute}:${wib.second}`;
@@ -490,33 +504,37 @@ export default function Page() {
     const date = masterOn ? (dDate || todayWIB()) : todayWIB();
     const name = dName.trim();
     const dest = dDest.trim();
-    const veh = dVeh.trim();
+    const type = dType === 'ekspedisi' ? 'ekspedisi' : 'driver';
+    const veh = type === 'driver' ? dVeh.trim() : '';
+    const resi = type === 'ekspedisi' ? dResi.trim() : '';
     const note = dNote.trim();
     if (!date) return setDMsg({ kind: 'err', text: 'Tanggal wajib diisi.' });
-    if (!name) return setDMsg({ kind: 'err', text: 'Nama driver / helper (kenek) wajib diisi.' });
-    if (!dest) return setDMsg({ kind: 'err', text: 'Tujuan pengiriman wajib diisi.' });
+    if (!name) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Nama ekspedisi wajib diisi.' : 'Nama driver / helper (kenek) wajib diisi.' });
+    if (!dest) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Tujuan pelanggan wajib diisi.' : 'Tujuan pengiriman wajib diisi.' });
     if (!masterOn) {
       if (minutesNowWIB() > 21 * 60) {
         return setDMsg({ kind: 'err', text: 'Pengiriman driver hanya bisa dicatat sampai pukul 21.00 WIB pada hari yang sama.' });
       }
     }
-    const rec = { id: dEditId || uid(), date, name, dest, veh, note };
+    const rec = { id: dEditId || uid(), date, type, name, dest, veh, resi, note };
     const nextDrivers = dEditId
       ? driverEntries.map((x) => (x.id === dEditId ? rec : x))
       : [...driverEntries, rec];
     saveDoc({ ...docRef.current, driverEntries: nextDrivers });
     const wasEdit = !!dEditId;
-    setDName(''); setDDest(''); setDVeh(''); setDNote(''); setDEditId(null);
-    setDMsg({ kind: 'ok', text: wasEdit ? `Diperbarui: pengiriman oleh ${name} ke ${dest}.` : `Tercatat: pengiriman oleh ${name} ke ${dest}.` });
+    setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDEditId(null);
+    setDMsg({ kind: 'ok', text: wasEdit ? `Diperbarui: ${type === 'ekspedisi' ? 'diambil ekspedisi' : 'pengiriman oleh'} ${name} ke ${dest}.` : `Tercatat: ${type === 'ekspedisi' ? 'diambil ekspedisi' : 'pengiriman oleh'} ${name} ke ${dest}.` });
     showToast(wasEdit ? 'Catatan pengiriman diperbarui.' : 'Catatan pengiriman ditambahkan.');
   }
 
   function startEditDriver(d) {
     setDEditId(d.id);
     setDDate(d.date);
+    setDType(shipType(d));
     setDName(d.name);
     setDDest(d.dest);
     setDVeh(d.veh || '');
+    setDResi(d.resi || '');
     setDNote(d.note || '');
     setDMsg({ kind: '', text: '' });
     setTab('driver');
@@ -591,12 +609,21 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [entries, period, qName, qMachine]
   );
-  const periodDrivers = useMemo(
+  const periodDriversAll = useMemo(
     () => driverEntries
       .filter((d) => period.dates.indexOf(d.date) > -1)
       .sort((a, b) => (a.date < b.date ? -1 : (a.date > b.date ? 1 : 0))),
     [driverEntries, period]
   );
+  const qDriver = dsearch.trim().toLowerCase();
+  const periodDrivers = useMemo(
+    () => (qDriver
+      ? periodDriversAll.filter((d) => [d.name, d.dest, d.resi, d.veh, d.note].some((f) => String(f || '').toLowerCase().includes(qDriver)))
+      : periodDriversAll),
+    [periodDriversAll, qDriver]
+  );
+  const periodDriverCount = periodDriversAll.filter((d) => shipType(d) === 'driver').length;
+  const periodEkspedisiCount = periodDriversAll.filter((d) => shipType(d) === 'ekspedisi').length;
   const s1 = periodEntries.filter((e) => e.shift === 1);
   const s2 = periodEntries.filter((e) => e.shift === 2);
   const rekapRank = useMemo(() => rankingGroups(periodEntries), [periodEntries]);
@@ -640,10 +667,12 @@ export default function Page() {
     });
     if (!anyRank) lines.push('Belum ada hasil terukur.');
     lines.push('');
-    lines.push('🚚 Pengiriman Driver');
-    if (!periodDrivers.length) lines.push(isWeek ? 'Minggu ini tidak ada pengiriman driver yang dicatat.' : isMonth ? 'Bulan ini tidak ada pengiriman driver yang dicatat.' : 'Hari ini tidak ada pengiriman driver yang dicatat.');
+    lines.push('🚚 Rekap Pengiriman Driver & Ekspedisi (terpisah dari hasil kerja karyawan)');
+    lines.push(`Diantar Driver: ${periodDriverCount} pengiriman · Diambil Ekspedisi: ${periodEkspedisiCount} pengiriman.`);
+    if (qDriver) lines.push(`🔎 Pencarian pengiriman: “${dsearch.trim()}” — daftar di bawah hanya yang cocok.`);
+    if (!periodDrivers.length) lines.push(isWeek ? 'Minggu ini tidak ada pengiriman yang dicatat.' : isMonth ? 'Bulan ini tidak ada pengiriman yang dicatat.' : 'Hari ini tidak ada pengiriman yang dicatat.');
     periodDrivers.forEach((d, i) => {
-      lines.push(`${i + 1}. ${isMulti ? `[${d.date}] ` : ''}${d.name} → ${d.dest}${d.veh ? ` (${d.veh})` : ''}${d.note ? ` — ${d.note}` : ''}`);
+      lines.push(`${i + 1}. ${isMulti ? `[${d.date}] ` : ''}[${shipLabel(d)}] ${d.name} → ${d.dest}${d.veh ? ` (${d.veh})` : ''}${d.resi ? ` (resi ${d.resi})` : ''}${d.note ? ` — ${d.note}` : ''}`);
     });
     lines.push('');
     const withQty = periodEntries.filter((e) => e.qty !== null && e.qty !== undefined).length;
@@ -687,7 +716,7 @@ export default function Page() {
       rows.push([e.date, 'hasil kerja', e.shift, e.time || '', e.names.join(', '), e.machine || '', e.job, e.qty === null || e.qty === undefined ? '' : e.qty, e.unit || '', e.note || '']);
     });
     periodDrivers.forEach((d) => {
-      rows.push([d.date, 'driver', '', '', d.name, '', d.dest, '', '', (d.veh ? `${d.veh} — ` : '') + (d.note || '')]);
+      rows.push([d.date, shipType(d) === 'ekspedisi' ? 'diambil ekspedisi' : 'diantar driver', '', '', d.name, '', d.dest, '', '', (d.veh ? `Plat ${d.veh} — ` : '') + (d.resi ? `Resi ${d.resi} — ` : '') + (d.note || '')]);
     });
     downloadFile(`hasil-kerja-${periodFileSlug}.csv`, rows.map((r) => r.map(esc).join(',')).join('\n'), 'text/csv;charset=utf-8');
     showToast('CSV diunduh.');
@@ -715,17 +744,17 @@ export default function Page() {
       if (periodEntries.length) wsWork['!autofilter'] = { ref: `A1:I${aoaWork.length}` };
       XLSX.utils.book_append_sheet(wb, wsWork, 'Hasil Kerja');
 
-      const aoaDrv = [['Tanggal', 'Nama Driver / Helper', 'Tujuan Pengiriman', 'Kendaraan / No. Polisi', 'Keterangan']];
+      const aoaDrv = [['Tanggal', 'Jenis Pengiriman', 'Nama Driver / Ekspedisi', 'Tujuan', 'Plat Kendaraan', 'Nomor Resi', 'Keterangan Barang']];
       periodDrivers.forEach((d) => {
-        aoaDrv.push([d.date, d.name, d.dest, d.veh || '', d.note || '']);
+        aoaDrv.push([d.date, shipLabel(d), d.name, d.dest, d.veh || '', d.resi || '', d.note || '']);
       });
       if (!periodDrivers.length) {
-        aoaDrv.push([period.start, '', isWeek ? 'Tidak ada pengiriman driver yang dicatat pada minggu ini' : isMonth ? 'Tidak ada pengiriman driver yang dicatat pada bulan ini' : 'Tidak ada pengiriman driver yang dicatat pada tanggal ini', '', '']);
+        aoaDrv.push([period.start, '', '', isWeek ? 'Tidak ada pengiriman yang dicatat pada minggu ini' : isMonth ? 'Tidak ada pengiriman yang dicatat pada bulan ini' : 'Tidak ada pengiriman yang dicatat pada tanggal ini', '', '', '']);
       }
       const wsDrv = XLSX.utils.aoa_to_sheet(aoaDrv);
-      wsDrv['!cols'] = [{ wch: 12 }, { wch: 26 }, { wch: 42 }, { wch: 24 }, { wch: 44 }];
-      if (periodDrivers.length) wsDrv['!autofilter'] = { ref: `A1:E${aoaDrv.length}` };
-      XLSX.utils.book_append_sheet(wb, wsDrv, 'Driver');
+      wsDrv['!cols'] = [{ wch: 12 }, { wch: 20 }, { wch: 28 }, { wch: 42 }, { wch: 20 }, { wch: 22 }, { wch: 44 }];
+      if (periodDrivers.length) wsDrv['!autofilter'] = { ref: `A1:G${aoaDrv.length}` };
+      XLSX.utils.book_append_sheet(wb, wsDrv, 'Pengiriman');
 
       const aoaSum = [];
       aoaSum.push(['Rekap Hasil Kerja Karyawan — PT Meleo Mahkota Abadi']);
@@ -737,7 +766,8 @@ export default function Page() {
       aoaSum.push(['Jumlah catatan Shift 1', s1.length, 'catatan']);
       aoaSum.push(['Jumlah catatan Shift 2', s2.length, 'catatan']);
       aoaSum.push(['Jumlah catatan gabungan', periodEntries.length, 'catatan']);
-      aoaSum.push(['Jumlah pengiriman driver', periodDrivers.length, 'catatan']);
+      aoaSum.push(['Jumlah pengiriman Diantar Driver', periodDriverCount, 'catatan']);
+      aoaSum.push(['Jumlah pengiriman Diambil Ekspedisi', periodEkspedisiCount, 'catatan']);
       aoaSum.push([]);
       aoaSum.push(['Total Hasil']);
       aoaSum.push(['Shift 1', totalsText(totalsOf(s1))]);
@@ -768,7 +798,7 @@ export default function Page() {
       XLSX.utils.book_append_sheet(wb, wsSum, 'Ringkasan');
 
       XLSX.writeFile(wb, `hasil-kerja-${periodFileSlug}.xlsx`);
-      showToast('File Excel (.xlsx) diunduh — 3 sheet: Hasil Kerja, Driver, Ringkasan.');
+      showToast('File Excel (.xlsx) diunduh — 3 sheet: Hasil Kerja, Pengiriman, Ringkasan.');
     } catch {
       showToast('Gagal membuat file Excel — coba lagi, atau pakai Unduh CSV.');
     }
@@ -792,6 +822,23 @@ export default function Page() {
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         {onEdit && <button type="button" style={S.btnSec} onClick={() => onEdit(e)}>Edit</button>}
         {masterOn && onDelete && <button type="button" style={S.btnDanger} onClick={() => onDelete(e.id)}>Hapus</button>}
+      </div>
+    </div>
+  );
+
+  const driverCard = (d, showDate) => (
+    <div key={d.id} style={S.entry}>
+      {showDate && <span style={S.dateTag}>{fmtDateLong(d.date)}</span>}
+      <div style={S.job}>{d.name} → {d.dest}</div>
+      <div style={S.who}>
+        <span style={{ fontWeight: 700, color: shipType(d) === 'ekspedisi' ? '#92400e' : '#166534' }}>{shipLabel(d)}</span>
+        {d.veh ? ` · Kendaraan: ${d.veh}` : ''}
+        {d.resi ? ` · Nomor resi: ${d.resi}` : ''}
+      </div>
+      {d.note ? <div style={S.note}>Keterangan barang: {d.note}</div> : null}
+      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        <button type="button" style={S.btnSec} onClick={() => startEditDriver(d)}>Edit</button>
+        {masterOn && <button type="button" style={S.btnDanger} onClick={() => deleteDriver(d.id)}>Hapus</button>}
       </div>
     </div>
   );
@@ -1016,11 +1063,11 @@ export default function Page() {
           {/* ============ DRIVER ============ */}
           {tab === 'driver' && (
             <form style={S.panel} onSubmit={submitDriver} noValidate>
-              <h3 style={S.h3}>{dEditId ? 'Ubah catatan pengiriman driver' : 'Catatan pengiriman driver'}</h3>
-              <p style={S.hint}>Catat pengiriman yang berangkat pada tanggal kerja ini.</p>
+              <h3 style={S.h3}>{dEditId ? 'Ubah catatan pengiriman' : 'Catatan pengiriman driver & ekspedisi'}</h3>
+              <p style={S.hint}>Catat pengiriman yang berangkat pada tanggal kerja ini — diantar driver Meleo, atau barang diambil ekspedisi seperti Lion Parcel dan J&T Cargo.</p>
               {!masterOn && (
                 <div style={S.locknote}>
-                  <strong>Driver / helper bisa isi sendiri</strong> untuk pengiriman pada tanggal yang dipilih (tutup 21.00 WIB). Mode Master hanya diperlukan bila master perlu membetulkan atau menghapus catatan.
+                  <strong>Driver / helper bisa isi sendiri</strong> untuk pengiriman pada tanggal yang dipilih (tutup 21.00 WIB), termasuk barang yang diambil ekspedisi. Mode Master hanya diperlukan bila master perlu membetulkan atau menghapus catatan.
                   <div style={{ marginTop: 8 }}>
                     <button type="button" style={S.btnSmall} onClick={() => { setPinPanel(true); setPinMsg(''); setPin(''); }}>Buka Mode Master</button>
                   </div>
@@ -1037,54 +1084,69 @@ export default function Page() {
                   {!masterOn && <p style={S.fieldHint}>Pengiriman driver dicatat untuk hari ini dan tutup pukul 21.00 WIB.</p>}
                 </div>
                 <div>
-                  <label style={S.label} htmlFor="dname">Nama driver / Helper (kenek) <span style={S.req}>*</span></label>
-                  <input
-                    type="text" id="dname" style={S.input} autoComplete="off"
-                    placeholder="Nama driver / helper (kenek)"
-                    value={dName} onChange={(e) => setDName(e.target.value)}
-                  />
+                  <label style={S.label}>Jenis pengiriman <span style={S.req}>*</span></label>
+                  <div style={S.segWrap}>
+                    <button type="button" style={S.segBtn(dType === 'driver')} onClick={() => setDType('driver')}>Diantar Driver</button>
+                    <button type="button" style={S.segBtn(dType === 'ekspedisi')} onClick={() => setDType('ekspedisi')}>Diambil Ekspedisi</button>
+                  </div>
+                  <p style={S.fieldHint}>{dType === 'ekspedisi' ? 'Barang dijemput ekspedisi (mis. Lion Parcel, J&T Cargo) — catat nama ekspedisi dan nomor resinya.' : 'Barang diantar driver Meleo — catat nama driver/helper dan plat kendaraannya.'}</p>
                 </div>
                 <div>
-                  <label style={S.label} htmlFor="ddest">Tujuan pengiriman <span style={S.req}>*</span></label>
+                  <label style={S.label} htmlFor="dname">{dType === 'ekspedisi' ? 'Nama ekspedisi' : 'Nama driver / Helper (kenek)'} <span style={S.req}>*</span></label>
+                  <input
+                    type="text" id="dname" style={S.input} autoComplete="off"
+                    placeholder={dType === 'ekspedisi' ? 'cth. Lion Parcel, J&T Cargo — boleh ketik nama lain' : 'Nama driver / helper (kenek)'}
+                    list={dType === 'ekspedisi' ? 'ekspedisi-list' : undefined}
+                    value={dName} onChange={(e) => setDName(e.target.value)}
+                  />
+                  {dType === 'ekspedisi' && (
+                    <datalist id="ekspedisi-list">
+                      {ekspedisiNames.map((n) => <option key={n} value={n} />)}
+                    </datalist>
+                  )}
+                </div>
+                <div>
+                  <label style={S.label} htmlFor="ddest">{dType === 'ekspedisi' ? 'Tujuan pelanggan' : 'Tujuan pengiriman'} <span style={S.req}>*</span></label>
                   <input
                     type="text" id="ddest" style={S.input} autoComplete="off"
                     placeholder="cth. Customer / gudang tujuan"
                     value={dDest} onChange={(e) => setDDest(e.target.value)}
                   />
                 </div>
-                <div>
-                  <label style={S.label} htmlFor="dveh">Kendaraan / no. polisi</label>
-                  <input
-                    type="text" id="dveh" style={S.input} autoComplete="off"
-                    placeholder="Boleh dikosongkan"
-                    value={dVeh} onChange={(e) => setDVeh(e.target.value)}
-                  />
-                </div>
+                {dType === 'ekspedisi' ? (
+                  <div>
+                    <label style={S.label} htmlFor="dresi">Nomor resi</label>
+                    <input
+                      type="text" id="dresi" style={S.input} autoComplete="off"
+                      placeholder="Nomor resi ekspedisi — boleh dikosongkan"
+                      value={dResi} onChange={(e) => setDResi(e.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label style={S.label} htmlFor="dveh">Kendaraan / no. polisi</label>
+                    <input
+                      type="text" id="dveh" style={S.input} autoComplete="off"
+                      placeholder="Boleh dikosongkan"
+                      value={dVeh} onChange={(e) => setDVeh(e.target.value)}
+                    />
+                  </div>
+                )}
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={S.label} htmlFor="dnote">Keterangan</label>
-                  <textarea id="dnote" style={S.textarea} placeholder="cth. Muatan, jam berangkat, atau catatan lain" value={dNote} onChange={(e) => setDNote(e.target.value)} />
+                  <label style={S.label} htmlFor="dnote">Keterangan barang</label>
+                  <textarea id="dnote" style={S.textarea} placeholder="cth. Barang apa saja yang dikirim, jumlah dus, jam berangkat" value={dNote} onChange={(e) => setDNote(e.target.value)} />
                 </div>
               </div>
               {dMsg.text && <div style={dMsg.kind === 'err' ? S.err : S.ok}>{dMsg.text}</div>}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="submit" style={S.btn}>{dEditId ? 'Simpan Perubahan' : 'Tambah Pengiriman'}</button>
-                {dEditId && <button type="button" style={S.btnSec} onClick={() => { setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDNote(''); setDMsg({ kind: '', text: '' }); }}>Batalkan Edit</button>}
+                {dEditId && <button type="button" style={S.btnSec} onClick={() => { setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDMsg({ kind: '', text: '' }); }}>Batalkan Edit</button>}
               </div>
               <div style={{ marginTop: 24 }}>
                 <h3 style={{ ...S.h3, fontSize: 15 }}>Pengiriman pada {fmtDateLong(masterOn ? (dDate || todayWIB()) : todayWIB())}</h3>
                 {driverEntries.filter((d) => d.date === (masterOn ? (dDate || todayWIB()) : todayWIB())).length === 0
                   ? <div style={S.empty}>Belum ada pengiriman yang dicatat pada tanggal ini.</div>
-                  : driverEntries.filter((d) => d.date === (masterOn ? (dDate || todayWIB()) : todayWIB())).map((d) => (
-                    <div key={d.id} style={S.entry}>
-                      <div style={S.job}>{d.name} → {d.dest}</div>
-                      <div style={S.who}>{d.veh ? `Kendaraan: ${d.veh}` : 'Pengiriman driver'}</div>
-                      {d.note ? <div style={S.note}>Keterangan: {d.note}</div> : null}
-                      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                        <button type="button" style={S.btnSec} onClick={() => startEditDriver(d)}>Edit</button>
-                        {masterOn && <button type="button" style={S.btnDanger} onClick={() => deleteDriver(d.id)}>Hapus</button>}
-                      </div>
-                    </div>
-                  ))}
+                  : driverEntries.filter((d) => d.date === (masterOn ? (dDate || todayWIB()) : todayWIB())).map((d) => driverCard(d, false))}
               </div>
             </form>
           )}
@@ -1122,7 +1184,7 @@ export default function Page() {
               </p>
               {(qName || qMachine) && (
                 <p style={{ fontSize: 13, color: '#4b5563' }}>
-                  Pencarian {qName ? `nama karyawan “${rsearch.trim()}”` : ''}{qName && qMachine ? ' dan ' : ''}{qMachine ? `nama mesin “${rmachine.trim()}”` : ''} — ditemukan <b>{periodEntries.length}</b> catatan hasil kerja. Total, peringkat, dan unduhan di bawah hanya untuk catatan yang cocok. Pengiriman driver tidak ikut difilter.
+                  Pencarian {qName ? `nama karyawan “${rsearch.trim()}”` : ''}{qName && qMachine ? ' dan ' : ''}{qMachine ? `nama mesin “${rmachine.trim()}”` : ''} — ditemukan <b>{periodEntries.length}</b> catatan hasil kerja. Total, peringkat, dan unduhan di bawah hanya untuk catatan yang cocok. Rekap pengiriman driver & ekspedisi di bawah terpisah dan punya pencarian sendiri.
                 </p>
               )}
 
@@ -1153,20 +1215,17 @@ export default function Page() {
               {s2.map((e) => entryCard(e, period.mode !== 'day', startEditEntry, deleteEntry))}
               {s2.length > 0 && <div style={S.totals}>Total: <b>{totalsText(totalsOf(s2))}</b></div>}
 
-              <div style={S.secttl}>Pengiriman Driver — {periodDrivers.length} catatan{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
-              {!periodDrivers.length && <div style={S.empty}>{period.mode === 'week' ? 'Tidak ada pengiriman driver yang dicatat pada minggu ini.' : period.mode === 'month' ? 'Tidak ada pengiriman driver yang dicatat pada bulan ini.' : 'Tidak ada pengiriman driver yang dicatat pada tanggal ini.'}</div>}
-              {periodDrivers.map((d) => (
-                <div key={d.id} style={S.entry}>
-                  {period.mode !== 'day' && <span style={S.dateTag}>{fmtDateLong(d.date)}</span>}
-                  <div style={S.job}>{d.name} → {d.dest}</div>
-                  <div style={S.who}>{d.veh ? `Kendaraan: ${d.veh}` : 'Pengiriman driver'}</div>
-                  {d.note ? <div style={S.note}>Keterangan: {d.note}</div> : null}
-                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                    <button type="button" style={S.btnSec} onClick={() => startEditDriver(d)}>Edit</button>
-                    {masterOn && <button type="button" style={S.btnDanger} onClick={() => deleteDriver(d.id)}>Hapus</button>}
-                  </div>
-                </div>
-              ))}
+              <div style={S.secttl}>Rekap Pengiriman Driver &amp; Ekspedisi — {periodDriversAll.length} pengiriman{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
+              <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 10px' }}>
+                Rekap pengiriman ini <b>terpisah</b> dari rekap hasil kerja karyawan di atas. Periode ini: <b>Diantar Driver {periodDriverCount} pengiriman</b> · <b>Diambil Ekspedisi {periodEkspedisiCount} pengiriman</b>.
+              </p>
+              <div>
+                <label style={S.label} htmlFor="dsearch">Cari pengiriman (tujuan / nama driver / ekspedisi / resi)</label>
+                <input type="text" id="dsearch" style={S.input} autoComplete="off" placeholder="Ketik tujuan atau nama ekspedisi, cth. Lion Parcel — kosongkan untuk semua" value={dsearch} onChange={(e) => setDsearch(e.target.value)} />
+              </div>
+              {qDriver && <p style={{ fontSize: 13, color: '#4b5563' }}>Pencarian pengiriman “{dsearch.trim()}” — ditemukan <b>{periodDrivers.length}</b> pengiriman. Daftar dan unduhan pengiriman di bawah hanya untuk yang cocok.</p>}
+              {!periodDrivers.length && <div style={S.empty}>{qDriver ? 'Tidak ada pengiriman yang cocok dengan pencarian.' : period.mode === 'week' ? 'Tidak ada pengiriman yang dicatat pada minggu ini.' : period.mode === 'month' ? 'Tidak ada pengiriman yang dicatat pada bulan ini.' : 'Tidak ada pengiriman yang dicatat pada tanggal ini.'}</div>}
+              {periodDrivers.map((d) => driverCard(d, period.mode !== 'day'))}
 
               <div style={S.secttl}>{period.mode === 'week' ? 'Peringkat per Karyawan — Minggu Ini (gabungan Shift 1 + 2)' : period.mode === 'month' ? 'Peringkat per Karyawan — Bulan Ini (gabungan Shift 1 + 2)' : 'Peringkat per Karyawan (gabungan Shift 1 + 2)'}</div>
               {rankBlock(rekapRank)}
@@ -1177,7 +1236,7 @@ export default function Page() {
                 <button type="button" style={S.btnSec} onClick={downloadCsv}>Unduh CSV</button>
                 <button type="button" style={S.btnSec} onClick={downloadXlsx}>Unduh Excel (.xlsx)</button>
               </div>
-              <p style={{ ...S.hint, margin: '12px 0 0' }}>Unduhan &amp; salinan mengikuti tampilan yang dipilih (per hari / per minggu / per bulan) dan pencarian (nama karyawan / nama mesin) yang aktif di atas. File Excel berisi 3 sheet: <strong>Hasil Kerja</strong>, <strong>Driver</strong>, dan <strong>Ringkasan</strong> (total &amp; peringkat).</p>
+              <p style={{ ...S.hint, margin: '12px 0 0' }}>Unduhan &amp; salinan mengikuti tampilan yang dipilih (per hari / per minggu / per bulan) dan pencarian (nama karyawan / nama mesin) yang aktif di atas. File Excel berisi 3 sheet: <strong>Hasil Kerja</strong>, <strong>Pengiriman</strong> (rekap driver &amp; ekspedisi, terpisah dari hasil kerja), dan <strong>Ringkasan</strong> (total &amp; peringkat).</p>
             </div>
           )}
 
