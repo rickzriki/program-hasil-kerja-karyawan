@@ -1378,10 +1378,10 @@ export default function Page() {
                 </p>
                 <div style={S.secttl}>Unduh Laporan Gabungan</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" style={S.btnSmall} onClick={downloadTxt}><Icon name="download" size={15} />Unduh Laporan (.txt)</button>
+                  <button type="button" style={S.btnSmall} onClick={downloadXlsx}><Icon name="download" size={15} />Unduh Excel (.xlsx)</button>
                   <button type="button" style={S.btnSec} onClick={copyReport}>Salin Laporan</button>
                   <button type="button" style={S.btnSec} onClick={downloadCsv}><Icon name="download" size={15} />Unduh CSV</button>
-                  <button type="button" style={S.btnSec} onClick={downloadXlsx}><Icon name="download" size={15} />Unduh Excel (.xlsx)</button>
+                  <button type="button" style={S.btnSec} onClick={downloadTxt}><Icon name="download" size={15} />Unduh Laporan (.txt)</button>
                 </div>
                 <p style={{ ...S.hint, margin: '14px 0 0' }}>Satu unduhan berisi laporan karyawan dan laporan driver pengiriman sekaligus, mengikuti tanggal dan periode di atas. File Excel berisi sheet Karyawan, sheet Driver Pengiriman, dan sheet Ringkasan.</p>
               </div>
