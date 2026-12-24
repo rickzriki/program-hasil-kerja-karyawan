@@ -237,7 +237,6 @@ export default function Page() {
   const [rsearch, setRsearch] = useState('');
   const [rmachine, setRmachine] = useState('');
   const [dsearch, setDsearch] = useState(''); // cari tujuan / nama driver / ekspedisi di rekap pengiriman
-  const [dNameSearch, setDNameSearch] = useState(''); // cari nama driver / ekspedisi di menu Driver
 
   const loadedRef = useRef(false);
   const docRef = useRef(doc);
@@ -870,11 +869,6 @@ export default function Page() {
                   <strong>Kelola (edit/hapus)</strong> — tanggal bisa diatur bebas, termasuk untuk isian telat.
                 </div>
               )}
-              {!free && (
-                <div style={S.locknote}>
-                  <strong>Karyawan bisa isi sendiri kapan saja</strong> — tanggal bebas dipilih, tidak ada batas waktu shift. Membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
-                </div>
-              )}
               <div style={S.grid2}>
                 <div>
                   <label style={S.label} htmlFor="wdate">Tanggal kerja <span style={S.req}>*</span></label>
@@ -959,11 +953,6 @@ export default function Page() {
                   <strong>Kelola (edit/hapus)</strong> — tanggal bisa diatur bebas, termasuk untuk catatan telat.
                 </div>
               )}
-              {!free && (
-                <div style={S.locknote}>
-                  <strong>Driver / helper bisa isi sendiri kapan saja</strong> — tanggal bebas dipilih, tidak ada batas waktu, termasuk barang yang diambil ekspedisi. Membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
-                </div>
-              )}
               <div style={S.grid2}>
                 <div>
                   <label style={S.label} htmlFor="ddate">Tanggal <span style={S.req}>*</span></label>
@@ -1032,21 +1021,6 @@ export default function Page() {
                 <button type="submit" style={S.btn}>{dEditId ? 'Simpan' : 'Tambah Pengiriman'}</button>
                 {free && <button type="button" style={S.btnSec} onClick={() => { setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDMsg({ kind: '', text: '' }); setShowAddDriver(false); }}>Batal</button>}
               </div>
-              {!free && (<div style={{ marginTop: 24 }}>
-                <h3 style={{ ...S.h3, fontSize: 15 }}>Pengiriman pada {fmtDateLong(dDate || todayWIB())}</h3>
-                <div>
-                  <label style={S.label} htmlFor="dname-search">Cari nama driver / ekspedisi</label>
-                  <input type="text" id="dname-search" style={S.input} autoComplete="off" placeholder="Ketik nama, cth. Ixandi atau Lion Parcel — kosongkan untuk semua" value={dNameSearch} onChange={(e) => setDNameSearch(e.target.value)} />
-                </div>
-                {(() => {
-                  const dayList = driverEntries.filter((d) => d.date === (dDate || todayWIB()));
-                  const q = dNameSearch.trim().toLowerCase();
-                  const shown = q ? dayList.filter((d) => String(d.name || '').toLowerCase().includes(q)) : dayList;
-                  if (!dayList.length) return <div style={S.empty}>Belum ada pengiriman yang dicatat pada tanggal ini.</div>;
-                  if (!shown.length) return <div style={S.empty}>Tidak ada pengiriman atas nama “{dNameSearch.trim()}” pada tanggal ini.</div>;
-                  return shown.map((d) => driverCard(d, false, false));
-                })()}
-              </div>)}
             </form>
   );
 
