@@ -207,7 +207,7 @@ export default function Page() {
   // Form Input Hasil
   const [fDate, setFDate] = useState('');
   const [fTime, setFTime] = useState('');
-  const [fShift, setFShift] = useState(1); // 1 | 2 | '' (kosong = mengikuti Shift 1)
+  const [fShift, setFShift] = useState(1); // 1 | 2 (pilihan Tanpa Shift dihilangkan 24 Des 2026)
   const [fNames, setFNames] = useState('');
   const [fMachine, setFMachine] = useState('');
   const [fJob, setFJob] = useState('');
@@ -889,7 +889,6 @@ export default function Page() {
                   <div style={S.segWrap}>
                     <button type="button" style={S.segBtn(fShift === 1)} onClick={() => setFShift(1)}>Shift 1</button>
                     <button type="button" style={S.segBtn(fShift === 2)} onClick={() => setFShift(2)}>Shift 2</button>
-                    <button type="button" style={S.segBtn(fShift === '')} onClick={() => setFShift('')}>Tanpa Shift</button>
                   </div>
                   <p style={S.fieldHint}>Shift hanya keterangan shift pekerjaan — tidak ada batas waktu pengisian.</p>
                 </div>
