@@ -175,7 +175,7 @@ function Icon({ name, size = 18 }) {
    baris seperti menu belanja — items: [{ dest, name, qty, unit }] (tujuan per baris, satu pengiriman bisa beberapa tujuan) — tampil
    berurut 1, 2, 3 di rekap/export. Catatan lama hanya punya note bebas
    dan dibiarkan apa adanya. */
-const emptyItemRow = () => ({ dest: '', name: '', qty: '', unit: 'dus' });
+const emptyItemRow = () => ({ dest: '', name: '', qty: '', unit: '' });
 function driverItems(d) {
   return d && Array.isArray(d.items)
     ? d.items.filter((it) => it && String(it.name || '').trim())
@@ -571,7 +571,7 @@ export default function Page() {
     // diedit di textarea. Entri berbaris: note hanya teks bernomor hasil
     // barisnya, jadi tidak ditampilkan lagi sebagai keterangan bebas.
     setDNote(items.length ? '' : (d.note || ''));
-    setDItems(items.length ? items.map((it) => ({ dest: it.dest || '', name: it.name || '', qty: it.qty == null ? '' : String(it.qty), unit: it.unit || 'dus' })) : [emptyItemRow()]);
+    setDItems(items.length ? items.map((it) => ({ dest: it.dest || '', name: it.name || '', qty: it.qty == null ? '' : String(it.qty), unit: it.unit || '' })) : [emptyItemRow()]);
     setDMsg({ kind: '', text: '' });
     setShowAddDriver(false);
     setTab('rekap'); setRekapKind('driver'); setShowKelolaDriver(true);
