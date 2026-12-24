@@ -37,10 +37,6 @@ function shiftDateStr(dateStr, deltaDays) {
   const dt = new Date(Date.UTC(a[0], a[1] - 1, a[2] + deltaDays));
   return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
 }
-function minutesNowWIB() {
-  const p = wibParts(new Date());
-  return Number(p.hour) * 60 + Number(p.minute);
-}
 const DAY_NAMES = { Monday: 'Senin', Tuesday: 'Selasa', Wednesday: 'Rabu', Thursday: 'Kamis', Friday: 'Jumat', Saturday: 'Sabtu', Sunday: 'Minggu' };
 const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 function fmtDateLong(dateStr) {
@@ -67,38 +63,11 @@ function monthRange(dateStr) {
   return { start, end: shiftDateStr(nmFirst, -1) };
 }
 
-/* ---------- Aturan jendela input ----------
-   Shift 1 (07.30–20.30): diisi pada tanggal kerja itu sendiri, tutup 21.00 WIB.
-   Shift 2 (20.30–07.30): HANYA diisi 07.30–08.00 pagi berikutnya, tercatat untuk hari kerja sebelumnya.
-   Shift kosong mengikuti Shift 1. */
-function windowCheck(shift, workDate) {
-  const s = shift === 2 ? 2 : 1;
-  const today = todayWIB();
-  const mins = minutesNowWIB();
-  if (s === 1) {
-    if (workDate !== today) {
-      return {
-        open: false,
-        msg: workDate < today
-          ? `Jendela Shift 1 untuk ${fmtDateLong(workDate)} sudah ditutup (batas 21.00 di hari kerja).`
-          : 'Tanggal kerja belum tiba — Shift 1 hanya bisa diisi pada hari kerjanya.',
-      };
-    }
-    if (mins > 21 * 60) return { open: false, msg: 'Jendela Shift 1 sudah ditutup pukul 21.00 WIB.' };
-    return { open: true, msg: '' };
-  }
-  const yesterday = shiftDateStr(today, -1);
-  if (workDate !== yesterday) {
-    return { open: false, msg: `Shift 2 diisi keesokan hari untuk tanggal kerja sebelumnya (${fmtDateLong(yesterday)}).` };
-  }
-  if (mins < 7 * 60 + 30) return { open: false, msg: 'Jendela Shift 2 dibuka pukul 07.30 WIB.' };
-  if (mins > 8 * 60) return { open: false, msg: 'Jendela Shift 2 sudah ditutup pukul 08.00 WIB.' };
-  return { open: true, msg: '' };
-}
-// Tanggal kerja yang akan tercatat untuk shift yang dipilih (mode karyawan).
-function workDateForShift(shift) {
-  return shift === 2 ? shiftDateStr(todayWIB(), -1) : todayWIB();
-}
+/* ---------- Pengisian bebas waktu ----------
+   Tidak ada aturan jendela shift terbuka/tertutup (dihilangkan 24 Des 2026
+   atas permintaan Rizky, sama seperti Laporan Pabrik Cikupa): isian hasil
+   kerja dan driver bisa dilakukan kapan saja, tanggal dan jam bebas
+   dipilih. Kolom Shift 1/Shift 2 tetap sebagai keterangan shift pekerjaan. */
 
 const UNIT_ORDER = ['pcs', 'dus', 'roll', 'ball', 'pack'];
 const UNITS = ['pcs', 'roll', 'dus', 'pack', 'ball'];
@@ -391,16 +360,13 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [driverEntries]);
 
-  /* ---------- Jam & status jendela ---------- */
+  /* ---------- Jam ---------- */
   const wib = wibParts(now);
   const clockTime = `${wib.hour === '24' ? '00' : wib.hour}:${wib.minute}:${wib.second}`;
   const clockDate = `${DAY_NAMES[wib.weekday] || wib.weekday}, ${Number(wib.day)} ${MONTH_NAMES[Number(wib.month) - 1]} ${wib.year}`;
-  const s1Open = windowCheck(1, todayWIB()).open;
-  const s2Open = windowCheck(2, shiftDateStr(todayWIB(), -1)).open;
 
   /* ---------- Form Input Hasil ---------- */
-  // Tanggal kerja isian biasa mengikuti shift; lewat tombol Kelola bebas dipilih.
-  const effWorkDate = workDateForShift(fShift);
+  // Tanggal dan jam bebas dipilih kapan saja; shift hanya keterangan.
   const effShift = fShift === 2 ? 2 : 1;
 
   function resetWorkForm(keepDateShift) {
@@ -419,7 +385,7 @@ export default function Page() {
   function submitWork(e, free) {
     e.preventDefault();
     setFMsg({ kind: '', text: '' });
-    const date = free ? (fDate || todayWIB()) : effWorkDate;
+    const date = fDate || todayWIB();
     const names = parseNames(fNames, employees);
     const job = fJob.trim();
     const machine = fMachine.trim();
@@ -435,10 +401,6 @@ export default function Page() {
       qty = Number(fQty);
     } else if (!note) {
       return setFMsg({ kind: 'err', text: 'Mode “Tanpa hasil (keterangan saja)” wajib diisi Keterangan.' });
-    }
-    if (!free) {
-      const chk = windowCheck(fShift, date);
-      if (!chk.open) return setFMsg({ kind: 'err', text: chk.msg + ' Isian telat bisa dimasukkan lewat tombol Kelola (edit/hapus) di menu Hasil (Rekap).' });
     }
     const wtime = fTime || '';
     const rec = {
@@ -483,7 +445,7 @@ export default function Page() {
   function submitDriver(e, free) {
     e.preventDefault();
     setDMsg({ kind: '', text: '' });
-    const date = free ? (dDate || todayWIB()) : todayWIB();
+    const date = dDate || todayWIB();
     const name = dName.trim();
     const dest = dDest.trim();
     const type = dType === 'ekspedisi' ? 'ekspedisi' : 'driver';
@@ -493,9 +455,6 @@ export default function Page() {
     if (!date) return setDMsg({ kind: 'err', text: 'Tanggal wajib diisi.' });
     if (!name) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Nama ekspedisi wajib diisi.' : 'Nama driver / helper (kenek) wajib diisi.' });
     if (!dest) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Tujuan pelanggan wajib diisi.' : 'Tujuan pengiriman wajib diisi.' });
-    if (!free && minutesNowWIB() > 21 * 60) {
-      return setDMsg({ kind: 'err', text: 'Pengiriman driver hanya bisa dicatat sampai pukul 21.00 WIB pada hari yang sama. Catatan telat bisa dimasukkan lewat tombol Kelola (edit/hapus) di menu Hasil (Rekap).' });
-    }
     const rec = { id: dEditId || uid(), date, type, name, dest, veh, resi, note };
     const nextDrivers = dEditId
       ? driverEntries.map((x) => (x.id === dEditId ? rec : x))
@@ -908,25 +867,22 @@ export default function Page() {
               )}
               {!free && (
                 <div style={S.locknote}>
-                  <strong>Karyawan bisa isi sendiri</strong> sesuai jendela shift: Shift 1 di hari kerja sampai pukul 21.00, Shift 2 besoknya pukul 07.30–08.00. Isian telat atau membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
+                  <strong>Karyawan bisa isi sendiri kapan saja</strong> — tanggal dan jam bebas dipilih, tidak ada batas waktu shift. Membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
                 </div>
               )}
               <div style={S.grid2}>
                 <div>
                   <label style={S.label} htmlFor="wdate">Tanggal kerja <span style={S.req}>*</span></label>
                   <input
-                    type="date" id="wdate" style={S.input} value={free ? (fDate || todayWIB()) : effWorkDate}
-                    disabled={!free}
+                    type="date" id="wdate" style={S.input} value={fDate || todayWIB()}
                     onChange={(e) => setFDate(e.target.value)}
                   />
-                  {!free && <p style={S.fieldHint}>Tanggal tercatat mengikuti shift yang dipilih{ fShift === 2 ? ' — Shift 2 tercatat untuk kerja kemarin.' : '.'}</p>}
+                  <p style={S.fieldHint}>Tanggal bebas dipilih.</p>
                 </div>
-                {free && (
-                  <div>
-                    <label style={S.label} htmlFor="wtime">Waktu (boleh diatur bebas)</label>
-                    <input type="time" id="wtime" style={S.input} value={fTime} onChange={(e) => setFTime(e.target.value)} />
-                  </div>
-                )}
+                <div>
+                  <label style={S.label} htmlFor="wtime">Waktu (boleh diatur bebas)</label>
+                  <input type="time" id="wtime" style={S.input} value={fTime} onChange={(e) => setFTime(e.target.value)} />
+                </div>
                 <div>
                   <label style={S.label}>Shift <span style={S.req}>*</span></label>
                   <div style={S.segWrap}>
@@ -934,15 +890,7 @@ export default function Page() {
                     <button type="button" style={S.segBtn(fShift === 2)} onClick={() => setFShift(2)}>Shift 2</button>
                     <button type="button" style={S.segBtn(fShift === '')} onClick={() => setFShift('')}>Tanpa Shift</button>
                   </div>
-                  <p style={S.fieldHint}>
-                    {free
-                      ? 'Kelola: shift tercatat sesuai pilihan, tanggal dan jam bebas diatur.'
-                      : fShift === 2
-                      ? `Shift 2 — tercatat untuk ${fmtDateLong(free ? (fDate || todayWIB()) : effWorkDate)}; hanya bisa diisi 07.30–08.00 pagi setelah hari kerja.`
-                      : fShift === ''
-                        ? `Tanpa shift — mengikuti aturan Shift 1, tercatat untuk ${fmtDateLong(free ? (fDate || todayWIB()) : effWorkDate)}.`
-                        : `Shift 1 — tercatat untuk ${fmtDateLong(free ? (fDate || todayWIB()) : effWorkDate)}; tutup 21.00 di hari kerja.`}
-                  </p>
+                  <p style={S.fieldHint}>Shift hanya keterangan shift pekerjaan — tidak ada batas waktu pengisian.</p>
                 </div>
               </div>
               <div>
@@ -1013,18 +961,17 @@ export default function Page() {
               )}
               {!free && (
                 <div style={S.locknote}>
-                  <strong>Driver / helper bisa isi sendiri</strong> untuk pengiriman hari ini (tutup 21.00 WIB), termasuk barang yang diambil ekspedisi. Catatan telat atau membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
+                  <strong>Driver / helper bisa isi sendiri kapan saja</strong> — tanggal bebas dipilih, tidak ada batas waktu, termasuk barang yang diambil ekspedisi. Membetulkan catatan lewat tombol <strong>Kelola (edit/hapus)</strong> di menu Hasil (Rekap).
                 </div>
               )}
               <div style={S.grid2}>
                 <div>
                   <label style={S.label} htmlFor="ddate">Tanggal <span style={S.req}>*</span></label>
                   <input
-                    type="date" id="ddate" style={S.input} value={free ? (dDate || todayWIB()) : todayWIB()}
-                    disabled={!free}
+                    type="date" id="ddate" style={S.input} value={dDate || todayWIB()}
                     onChange={(e) => setDDate(e.target.value)}
                   />
-                  {!free && <p style={S.fieldHint}>Pengiriman driver dicatat untuk hari ini dan tutup pukul 21.00 WIB.</p>}
+                  <p style={S.fieldHint}>Tanggal bebas dipilih.</p>
                 </div>
                 <div>
                   <label style={S.label}>Jenis pengiriman <span style={S.req}>*</span></label>
@@ -1086,13 +1033,13 @@ export default function Page() {
                 {free && <button type="button" style={S.btnSec} onClick={() => { setDEditId(null); setDName(''); setDDest(''); setDVeh(''); setDResi(''); setDNote(''); setDMsg({ kind: '', text: '' }); setShowAddDriver(false); }}>Batal</button>}
               </div>
               {!free && (<div style={{ marginTop: 24 }}>
-                <h3 style={{ ...S.h3, fontSize: 15 }}>Pengiriman pada {fmtDateLong(todayWIB())}</h3>
+                <h3 style={{ ...S.h3, fontSize: 15 }}>Pengiriman pada {fmtDateLong(dDate || todayWIB())}</h3>
                 <div>
                   <label style={S.label} htmlFor="dname-search">Cari nama driver / ekspedisi</label>
                   <input type="text" id="dname-search" style={S.input} autoComplete="off" placeholder="Ketik nama, cth. Ixandi atau Lion Parcel — kosongkan untuk semua" value={dNameSearch} onChange={(e) => setDNameSearch(e.target.value)} />
                 </div>
                 {(() => {
-                  const dayList = driverEntries.filter((d) => d.date === todayWIB());
+                  const dayList = driverEntries.filter((d) => d.date === (dDate || todayWIB()));
                   const q = dNameSearch.trim().toLowerCase();
                   const shown = q ? dayList.filter((d) => String(d.name || '').toLowerCase().includes(q)) : dayList;
                   if (!dayList.length) return <div style={S.empty}>Belum ada pengiriman yang dicatat pada tanggal ini.</div>;
@@ -1184,8 +1131,6 @@ export default function Page() {
           </nav>
         </div>
         <div style={{ maxWidth: 1080, margin: '0 auto', padding: '0 16px 10px', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={S.pill(s1Open)}>● Shift 1 {s1Open ? '· terbuka, tutup 21.00' : '· tertutup (batas 21.00)'}</span>
-          <span style={S.pill(s2Open)}>● Shift 2 {s2Open ? '· terbuka sekarang s/d 08.00' : '· besok 07.30–08.00 untuk kerja kemarin'}</span>
           {saving ? <span style={{ fontSize: 12, color: '#6b7280', marginLeft: 'auto' }}>Menyimpan…</span> : null}
         </div>
       </header>
