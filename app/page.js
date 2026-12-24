@@ -141,10 +141,10 @@ const S = {
 };
 
 /* Keterangan barang pengiriman (24 Des 2026): entri baru memakai daftar
-   baris seperti menu belanja — items: [{ name, qty, unit }] — tampil
+   baris seperti menu belanja — items: [{ dest, name, qty, unit }] (tujuan per baris, satu pengiriman bisa beberapa tujuan) — tampil
    berurut 1, 2, 3 di rekap/export. Catatan lama hanya punya note bebas
    dan dibiarkan apa adanya. */
-const emptyItemRow = () => ({ name: '', qty: '', unit: 'dus' });
+const emptyItemRow = () => ({ dest: '', name: '', qty: '', unit: 'dus' });
 function driverItems(d) {
   return d && Array.isArray(d.items)
     ? d.items.filter((it) => it && String(it.name || '').trim())
@@ -152,7 +152,9 @@ function driverItems(d) {
 }
 function itemLine(it) {
   const qtyUnit = [String(it.qty == null ? '' : it.qty).trim(), String(it.unit || '').trim()].filter(Boolean).join(' ');
-  return qtyUnit ? `${String(it.name).trim()} — ${qtyUnit}` : String(it.name).trim();
+  const barang = qtyUnit ? `${String(it.name).trim()}, ${qtyUnit}` : String(it.name).trim();
+  const tujuan = String(it.dest || '').trim();
+  return tujuan ? `${tujuan} — ${barang}` : barang;
 }
 function itemsText(items) {
   return items.map((it, i) => `${i + 1}. ${itemLine(it)}`).join('\n');
@@ -476,14 +478,14 @@ export default function Page() {
     setDMsg({ kind: '', text: '' });
     const date = dDate || todayWIB();
     const name = dName.trim();
-    const dest = dDest.trim();
+    const destInput = dDest.trim();
     const type = dType === 'ekspedisi' ? 'ekspedisi' : 'driver';
     const veh = type === 'driver' ? dVeh.trim() : '';
     const resi = type === 'ekspedisi' ? dResi.trim() : '';
     const items = dItems
-      .map((it) => ({ name: String(it.name || '').trim(), qty: String(it.qty == null ? '' : it.qty).trim(), unit: String(it.unit || '').trim() }))
-      .filter((it) => it.name || it.qty);
-    if (items.some((it) => !it.name)) return setDMsg({ kind: 'err', text: 'Baris barang yang jumlahnya diisi wajib ada nama barangnya.' });
+      .map((it) => ({ dest: String(it.dest || '').trim(), name: String(it.name || '').trim(), qty: String(it.qty == null ? '' : it.qty).trim(), unit: String(it.unit || '').trim() }))
+      .filter((it) => it.dest || it.name || it.qty);
+    if (items.some((it) => !it.dest || !it.name)) return setDMsg({ kind: 'err', text: 'Tiap baris barang wajib ada tujuan dan nama barangnya.' });
     // Catatan lama: keterangan bebasnya dipertahankan. Entri berbaris
     // barang: note diisi teks bernomor yang sama supaya laporan harian
     // dan pencarian yang membaca note tetap melihat daftar barangnya.
@@ -491,7 +493,13 @@ export default function Page() {
     const note = items.length ? itemsText(items) : legacyNote;
     if (!date) return setDMsg({ kind: 'err', text: 'Tanggal wajib diisi.' });
     if (!name) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Nama ekspedisi wajib diisi.' : 'Nama driver / helper (kenek) wajib diisi.' });
-    if (!dest) return setDMsg({ kind: 'err', text: type === 'ekspedisi' ? 'Tujuan pelanggan wajib diisi.' : 'Tujuan pengiriman wajib diisi.' });
+    // Tujuan pengiriman mengikuti tujuan per baris barang (bisa beberapa
+    // tujuan dalam satu pengiriman). Catatan lama tanpa baris barang
+    // memakai kolom tujuan lamanya.
+    const dest = items.length
+      ? [...new Set(items.map((it) => it.dest))].join(', ')
+      : destInput;
+    if (!dest) return setDMsg({ kind: 'err', text: 'Isi minimal satu baris barang beserta tujuannya.' });
     const rec = { id: dEditId || uid(), date, type, name, dest, veh, resi, note, items };
     const nextDrivers = dEditId
       ? driverEntries.map((x) => (x.id === dEditId ? rec : x))
@@ -522,7 +530,7 @@ export default function Page() {
     // diedit di textarea. Entri berbaris: note hanya teks bernomor hasil
     // barisnya, jadi tidak ditampilkan lagi sebagai keterangan bebas.
     setDNote(items.length ? '' : (d.note || ''));
-    setDItems(items.length ? items.map((it) => ({ name: it.name || '', qty: it.qty == null ? '' : String(it.qty), unit: it.unit || 'dus' })) : [emptyItemRow()]);
+    setDItems(items.length ? items.map((it) => ({ dest: it.dest || '', name: it.name || '', qty: it.qty == null ? '' : String(it.qty), unit: it.unit || 'dus' })) : [emptyItemRow()]);
     setDMsg({ kind: '', text: '' });
     setShowAddDriver(false);
     setTab('rekap'); setRekapKind('driver'); setShowKelolaDriver(true);
@@ -1036,14 +1044,17 @@ export default function Page() {
                     </datalist>
                   )}
                 </div>
-                <div>
-                  <label style={S.label} htmlFor="ddest">{dType === 'ekspedisi' ? 'Tujuan pelanggan' : 'Tujuan pengiriman'} <span style={S.req}>*</span></label>
-                  <input
-                    type="text" id="ddest" style={S.input} autoComplete="off"
-                    placeholder="cth. Customer / gudang tujuan"
-                    value={dDest} onChange={(e) => setDDest(e.target.value)}
-                  />
-                </div>
+                {dEditId && dNote ? (
+                  <div>
+                    <label style={S.label} htmlFor="ddest">{dType === 'ekspedisi' ? 'Tujuan pelanggan' : 'Tujuan pengiriman'} <span style={S.req}>*</span></label>
+                    <input
+                      type="text" id="ddest" style={S.input} autoComplete="off"
+                      placeholder="cth. Customer / gudang tujuan"
+                      value={dDest} onChange={(e) => setDDest(e.target.value)}
+                    />
+                    <p style={S.fieldHint}>Tujuan catatan lama. Bila baris barang di bawah diisi, tujuan mengikuti baris barangnya.</p>
+                  </div>
+                ) : null}
                 {dType === 'ekspedisi' ? (
                   <div>
                     <label style={S.label} htmlFor="dresi">Nomor resi</label>
@@ -1065,10 +1076,16 @@ export default function Page() {
                 )}
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label style={S.label}>Keterangan barang</label>
-                  <p style={S.fieldHint}>Isi satu baris per barang seperti daftar belanja — di rekap tampil berurut 1, 2, 3. Boleh dikosongkan.</p>
+                  <p style={S.fieldHint}>Isi satu baris per barang seperti daftar belanja, lengkap dengan tujuannya — satu pengiriman bisa beberapa tujuan. Di rekap tampil berurut 1, 2, 3.</p>
                   {dItems.map((it, i) => (
                     <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 700, color: '#4b5563', paddingTop: 10, minWidth: 22 }}>{i + 1}.</span>
+                      <input
+                        type="text" aria-label={`Tujuan baris ${i + 1}`} style={{ ...S.input, flex: '2 1 130px', width: 'auto' }} autoComplete="off"
+                        placeholder="Tujuan, cth. HAVI"
+                        value={it.dest || ''}
+                        onChange={(e) => setDItems(dItems.map((x, j) => (j === i ? { ...x, dest: e.target.value } : x)))}
+                      />
                       <input
                         type="text" aria-label={`Nama barang baris ${i + 1}`} style={{ ...S.input, flex: '3 1 160px', width: 'auto' }} autoComplete="off"
                         placeholder="Nama barang, cth. McD Pink Batik"
