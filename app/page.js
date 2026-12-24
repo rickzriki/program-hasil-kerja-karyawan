@@ -264,6 +264,7 @@ export default function Page() {
 
   // Beranda & Rekap
   const [leadPeriod, setLeadPeriod] = useState('hari'); // hari | minggu | bulan
+  const [rekapKind, setRekapKind] = useState('karyawan'); // karyawan | driver — dua pilihan rekap terpisah
   const [rekapMode, setRekapMode] = useState('day'); // day | week | month
   const [rdate, setRdate] = useState('');
   const [rsearch, setRsearch] = useState('');
@@ -635,13 +636,20 @@ export default function Page() {
     const isMonth = period.mode === 'month';
     const isMulti = isWeek || isMonth;
     const lines = [];
-    lines.push(period.mode === 'week'
-      ? `👷 Laporan Hasil Kerja — Per Minggu (Senin–Minggu) — ${period.label}`
-      : period.mode === 'month'
-        ? `👷 Laporan Hasil Kerja — Per Bulan — ${period.label}`
-        : `👷 Laporan Hasil Kerja — Per Hari — ${period.label}`);
-    if (qName) lines.push(`🔎 Pencarian nama karyawan: “${rsearch.trim()}” — hanya catatan yang memuat nama itu.`);
-    if (qMachine) lines.push(`🔎 Pencarian nama mesin: “${rmachine.trim()}” — hanya catatan dengan nama mesin itu.`);
+    const isDriverRekap = rekapKind === 'driver';
+    lines.push(isDriverRekap
+      ? (period.mode === 'week'
+        ? `🚚 Rekap Driver Pengiriman — Per Minggu (Senin–Minggu) — ${period.label}`
+        : period.mode === 'month'
+          ? `🚚 Rekap Driver Pengiriman — Per Bulan — ${period.label}`
+          : `🚚 Rekap Driver Pengiriman — Per Hari — ${period.label}`)
+      : (period.mode === 'week'
+        ? `👷 Laporan Hasil Kerja — Per Minggu (Senin–Minggu) — ${period.label}`
+        : period.mode === 'month'
+          ? `👷 Laporan Hasil Kerja — Per Bulan — ${period.label}`
+          : `👷 Laporan Hasil Kerja — Per Hari — ${period.label}`));
+    if (!isDriverRekap && qName) lines.push(`🔎 Pencarian nama karyawan: “${rsearch.trim()}” — hanya catatan yang memuat nama itu.`);
+    if (!isDriverRekap && qMachine) lines.push(`🔎 Pencarian nama mesin: “${rmachine.trim()}” — hanya catatan dengan nama mesin itu.`);
     lines.push('');
     const block = (title, list) => {
       lines.push(`👷 ${title}${isWeek ? ` — Minggu ${period.label}` : ` — ${period.label}`}`);
@@ -657,27 +665,33 @@ export default function Page() {
       lines.push(`📊 Total ${title}: ${totalsText(totalsOf(list))}`);
       lines.push('');
     };
-    if (s2.length && !s1.length) block('Shift 2', s2);
-    else if (s1.length && s2.length) { block('Shift 1', s1); block('Shift 2', s2); }
-    else block('Shift 1', s1);
-    lines.push(isWeek ? '🏆 Peringkat minggu ini (per satuan):' : isMonth ? '🏆 Peringkat bulan ini (per satuan):' : '🏆 Peringkat hari ini (per satuan):');
-    let anyRank = false;
-    rekapRank.forEach(({ unit, groups }) => {
-      anyRank = true;
-      lines.push(`${unit}: ${groups.map((g, i) => `${i + 1}) ${g.names.join(', ')} — ${fmtNum(g.val)}`).join(' · ')}`);
-    });
-    if (!anyRank) lines.push('Belum ada hasil terukur.');
-    lines.push('');
-    lines.push('🚚 Rekap Pengiriman Driver & Ekspedisi (terpisah dari hasil kerja karyawan)');
-    lines.push(`Diantar Driver: ${periodDriverCount} pengiriman · Diambil Ekspedisi: ${periodEkspedisiCount} pengiriman.`);
-    if (qDriver) lines.push(`🔎 Pencarian pengiriman: “${dsearch.trim()}” — daftar di bawah hanya yang cocok.`);
-    if (!periodDrivers.length) lines.push(isWeek ? 'Minggu ini tidak ada pengiriman yang dicatat.' : isMonth ? 'Bulan ini tidak ada pengiriman yang dicatat.' : 'Hari ini tidak ada pengiriman yang dicatat.');
-    periodDrivers.forEach((d, i) => {
-      lines.push(`${i + 1}. ${isMulti ? `[${d.date}] ` : ''}[${shipLabel(d)}] ${d.name} → ${d.dest}${d.veh ? ` (${d.veh})` : ''}${d.resi ? ` (resi ${d.resi})` : ''}${d.note ? ` — ${d.note}` : ''}`);
-    });
-    lines.push('');
-    const withQty = periodEntries.filter((e) => e.qty !== null && e.qty !== undefined).length;
-    lines.push(`📝 Ringkasan: ${periodEntries.length} catatan — ${withQty} catatan dengan hasil dan ${periodEntries.length - withQty} catatan tanpa hasil (keterangan saja). Total gabungan: ${totalsText(totalsOf(periodEntries))}.`);
+    if (!isDriverRekap) {
+      if (s2.length && !s1.length) block('Shift 2', s2);
+      else if (s1.length && s2.length) { block('Shift 1', s1); block('Shift 2', s2); }
+      else block('Shift 1', s1);
+      lines.push(isWeek ? '🏆 Peringkat minggu ini (per satuan):' : isMonth ? '🏆 Peringkat bulan ini (per satuan):' : '🏆 Peringkat hari ini (per satuan):');
+      let anyRank = false;
+      rekapRank.forEach(({ unit, groups }) => {
+        anyRank = true;
+        lines.push(`${unit}: ${groups.map((g, i) => `${i + 1}) ${g.names.join(', ')} — ${fmtNum(g.val)}`).join(' · ')}`);
+      });
+      if (!anyRank) lines.push('Belum ada hasil terukur.');
+      lines.push('');
+    }
+    if (isDriverRekap) lines.push('🚚 Rekap Pengiriman Driver & Ekspedisi');
+    if (isDriverRekap) {
+      lines.push(`Diantar Driver: ${periodDriverCount} pengiriman · Diambil Ekspedisi: ${periodEkspedisiCount} pengiriman.`);
+      if (qDriver) lines.push(`🔎 Pencarian pengiriman: “${dsearch.trim()}” — daftar di bawah hanya yang cocok.`);
+      if (!periodDrivers.length) lines.push(isWeek ? 'Minggu ini tidak ada pengiriman yang dicatat.' : isMonth ? 'Bulan ini tidak ada pengiriman yang dicatat.' : 'Hari ini tidak ada pengiriman yang dicatat.');
+      periodDrivers.forEach((d, i) => {
+        lines.push(`${i + 1}. ${isMulti ? `[${d.date}] ` : ''}[${shipLabel(d)}] ${d.name} → ${d.dest}${d.veh ? ` (${d.veh})` : ''}${d.resi ? ` (resi ${d.resi})` : ''}${d.note ? ` — ${d.note}` : ''}`);
+      });
+      lines.push('');
+      lines.push(`📝 Ringkasan pengiriman: ${periodDriversAll.length} pengiriman — Diantar Driver ${periodDriverCount}, Diambil Ekspedisi ${periodEkspedisiCount}.`);
+    } else {
+      const withQty = periodEntries.filter((e) => e.qty !== null && e.qty !== undefined).length;
+      lines.push(`📝 Ringkasan: ${periodEntries.length} catatan — ${withQty} catatan dengan hasil dan ${periodEntries.length - withQty} catatan tanpa hasil (keterangan saja). Total gabungan: ${totalsText(totalsOf(periodEntries))}.`);
+    }
     return lines.join('\n');
   }
   function downloadFile(name, text, type) {
@@ -690,7 +704,7 @@ export default function Page() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   }
   function downloadTxt() {
-    downloadFile(`laporan-hasil-kerja-${periodFileSlug}.txt`, buildReport());
+    downloadFile(rekapKind === 'driver' ? `rekap-driver-pengiriman-${periodFileSlug}.txt` : `laporan-hasil-kerja-${periodFileSlug}.txt`, buildReport());
     showToast('Laporan diunduh.');
   }
   function copyReport() {
@@ -713,13 +727,13 @@ export default function Page() {
   function downloadCsv() {
     const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const rows = [['tanggal', 'jenis', 'shift', 'waktu', 'karyawan', 'nama_mesin', 'pekerjaan_tujuan', 'jumlah', 'satuan', 'keterangan']];
-    periodEntries.forEach((e) => {
+    if (rekapKind !== 'driver') periodEntries.forEach((e) => {
       rows.push([e.date, 'hasil kerja', e.shift, e.time || '', e.names.join(', '), e.machine || '', e.job, e.qty === null || e.qty === undefined ? '' : e.qty, e.unit || '', e.note || '']);
     });
-    periodDrivers.forEach((d) => {
+    if (rekapKind === 'driver') periodDrivers.forEach((d) => {
       rows.push([d.date, shipType(d) === 'ekspedisi' ? 'diambil ekspedisi' : 'diantar driver', '', '', d.name, '', d.dest, '', '', (d.veh ? `Plat ${d.veh} — ` : '') + (d.resi ? `Resi ${d.resi} — ` : '') + (d.note || '')]);
     });
-    downloadFile(`hasil-kerja-${periodFileSlug}.csv`, rows.map((r) => r.map(esc).join(',')).join('\n'), 'text/csv;charset=utf-8');
+    downloadFile(rekapKind === 'driver' ? `rekap-driver-pengiriman-${periodFileSlug}.csv` : `hasil-kerja-${periodFileSlug}.csv`, rows.map((r) => r.map(esc).join(',')).join('\n'), 'text/csv;charset=utf-8');
     showToast('CSV diunduh.');
   }
   function downloadXlsx() {
@@ -733,6 +747,7 @@ export default function Page() {
         Creator: 'Hasil Kerja Karyawan — PT Meleo Mahkota Abadi',
         CreatedDate: new Date(),
       };
+      const isDriverRekap = rekapKind === 'driver';
       const aoaWork = [['Tanggal', 'Shift', 'Waktu', 'Karyawan', 'Nama Mesin', 'Pekerjaan', 'Jumlah', 'Satuan', 'Keterangan']];
       periodEntries.forEach((e) => {
         aoaWork.push([e.date, e.shift, e.time || '', e.names.join(', '), e.machine || '', e.job, e.qty === null || e.qty === undefined ? '' : e.qty, e.unit || '', e.note || '']);
@@ -743,7 +758,7 @@ export default function Page() {
       const wsWork = XLSX.utils.aoa_to_sheet(aoaWork);
       wsWork['!cols'] = [{ wch: 12 }, { wch: 8 }, { wch: 8 }, { wch: 30 }, { wch: 22 }, { wch: 38 }, { wch: 12 }, { wch: 10 }, { wch: 44 }];
       if (periodEntries.length) wsWork['!autofilter'] = { ref: `A1:I${aoaWork.length}` };
-      XLSX.utils.book_append_sheet(wb, wsWork, 'Hasil Kerja');
+      if (!isDriverRekap) XLSX.utils.book_append_sheet(wb, wsWork, 'Hasil Kerja');
 
       const aoaDrv = [['Tanggal', 'Jenis Pengiriman', 'Nama Driver / Ekspedisi', 'Tujuan', 'Plat Kendaraan', 'Nomor Resi', 'Keterangan Barang']];
       periodDrivers.forEach((d) => {
@@ -755,20 +770,26 @@ export default function Page() {
       const wsDrv = XLSX.utils.aoa_to_sheet(aoaDrv);
       wsDrv['!cols'] = [{ wch: 12 }, { wch: 20 }, { wch: 28 }, { wch: 42 }, { wch: 20 }, { wch: 22 }, { wch: 44 }];
       if (periodDrivers.length) wsDrv['!autofilter'] = { ref: `A1:G${aoaDrv.length}` };
-      XLSX.utils.book_append_sheet(wb, wsDrv, 'Pengiriman');
+      if (isDriverRekap) XLSX.utils.book_append_sheet(wb, wsDrv, 'Pengiriman');
 
       const aoaSum = [];
-      aoaSum.push(['Rekap Hasil Kerja Karyawan — PT Meleo Mahkota Abadi']);
+      aoaSum.push([isDriverRekap ? 'Rekap Driver Pengiriman — PT Meleo Mahkota Abadi' : 'Rekap Hasil Kerja Karyawan — PT Meleo Mahkota Abadi']);
       aoaSum.push([isWeek ? 'Periode (per minggu)' : isMonth ? 'Periode (per bulan)' : 'Tanggal', period.label]);
-      if (qName) aoaSum.push(['Pencarian nama karyawan', rsearch.trim()]);
-      if (qMachine) aoaSum.push(['Pencarian nama mesin', rmachine.trim()]);
+      if (!isDriverRekap && qName) aoaSum.push(['Pencarian nama karyawan', rsearch.trim()]);
+      if (!isDriverRekap && qMachine) aoaSum.push(['Pencarian nama mesin', rmachine.trim()]);
+      if (isDriverRekap && qDriver) aoaSum.push(['Pencarian pengiriman', dsearch.trim()]);
       aoaSum.push([]);
       aoaSum.push(['Ringkasan']);
-      aoaSum.push(['Jumlah catatan Shift 1', s1.length, 'catatan']);
-      aoaSum.push(['Jumlah catatan Shift 2', s2.length, 'catatan']);
-      aoaSum.push(['Jumlah catatan gabungan', periodEntries.length, 'catatan']);
-      aoaSum.push(['Jumlah pengiriman Diantar Driver', periodDriverCount, 'catatan']);
-      aoaSum.push(['Jumlah pengiriman Diambil Ekspedisi', periodEkspedisiCount, 'catatan']);
+      if (!isDriverRekap) {
+        aoaSum.push(['Jumlah catatan Shift 1', s1.length, 'catatan']);
+        aoaSum.push(['Jumlah catatan Shift 2', s2.length, 'catatan']);
+        aoaSum.push(['Jumlah catatan gabungan', periodEntries.length, 'catatan']);
+      }
+      if (isDriverRekap) {
+        aoaSum.push(['Jumlah pengiriman Diantar Driver', periodDriverCount, 'pengiriman']);
+        aoaSum.push(['Jumlah pengiriman Diambil Ekspedisi', periodEkspedisiCount, 'pengiriman']);
+      }
+      if (!isDriverRekap) {
       aoaSum.push([]);
       aoaSum.push(['Total Hasil']);
       aoaSum.push(['Shift 1', totalsText(totalsOf(s1))]);
@@ -793,13 +814,14 @@ export default function Page() {
         groups.forEach((g, i) => { aoaSum.push([i + 1, g.names.join(', '), g.val, unit]); });
       });
       if (!anyRank) aoaSum.push([isWeek ? 'Belum ada hasil terukur pada minggu ini.' : isMonth ? 'Belum ada hasil terukur pada bulan ini.' : 'Belum ada hasil terukur pada tanggal ini.']);
+      }
       const wsSum = XLSX.utils.aoa_to_sheet(aoaSum);
       wsSum['!cols'] = [{ wch: 42 }, { wch: 38 }, { wch: 16 }, { wch: 12 }];
       wsSum['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
       XLSX.utils.book_append_sheet(wb, wsSum, 'Ringkasan');
 
-      XLSX.writeFile(wb, `hasil-kerja-${periodFileSlug}.xlsx`);
-      showToast('File Excel (.xlsx) diunduh — 3 sheet: Hasil Kerja, Pengiriman, Ringkasan.');
+      XLSX.writeFile(wb, isDriverRekap ? `rekap-driver-pengiriman-${periodFileSlug}.xlsx` : `hasil-kerja-${periodFileSlug}.xlsx`);
+      showToast(isDriverRekap ? 'File Excel (.xlsx) diunduh — sheet Pengiriman dan Ringkasan.' : 'File Excel (.xlsx) diunduh — sheet Hasil Kerja dan Ringkasan.');
     } catch {
       showToast('Gagal membuat file Excel — coba lagi, atau pakai Unduh CSV.');
     }
@@ -1164,7 +1186,15 @@ export default function Page() {
           {/* ============ HASIL (REKAP) ============ */}
           {tab === 'rekap' && (
             <div style={S.panel}>
-              <h3 style={S.h3}>Rekap Hasil Kerja</h3>
+              <h3 style={S.h3}>Hasil / Rekap</h3>
+              <div style={{ marginBottom: 14 }}>
+                <label style={S.label}>Pilih rekap</label>
+                <div style={S.segWrap}>
+                  <button type="button" style={S.segBtn(rekapKind === 'karyawan')} onClick={() => setRekapKind('karyawan')}>Karyawan</button>
+                  <button type="button" style={S.segBtn(rekapKind === 'driver')} onClick={() => setRekapKind('driver')}>Driver Pengiriman</button>
+                </div>
+                <p style={S.fieldHint}>{rekapKind === 'driver' ? 'Rekap pengiriman driver & ekspedisi saja, terpisah dari hasil kerja karyawan.' : 'Rekap hasil kerja karyawan saja, tanpa pengiriman driver.'}</p>
+              </div>
               <div style={{ marginBottom: 14 }}>
                 <label style={S.label}>Tampilan catatan</label>
                 <div style={S.segWrap}>
@@ -1178,6 +1208,7 @@ export default function Page() {
                   <label style={S.label} htmlFor="rdate">{period.mode === 'week' ? 'Tanggal dalam minggu' : period.mode === 'month' ? 'Tanggal dalam bulan' : 'Tanggal rekap'}</label>
                   <input type="date" id="rdate" style={S.input} value={rdate} onChange={(e) => setRdate(e.target.value)} />
                 </div>
+                {rekapKind === 'karyawan' && (<>
                 <div>
                   <label style={S.label} htmlFor="rsearch">Cari nama karyawan</label>
                   <input type="text" id="rsearch" style={S.input} autoComplete="off" placeholder="Ketik nama, cth. NOVI — kosongkan untuk semua" value={rsearch} onChange={(e) => setRsearch(e.target.value)} />
@@ -1186,18 +1217,26 @@ export default function Page() {
                   <label style={S.label} htmlFor="rmachine">Cari nama mesin</label>
                   <input type="text" id="rmachine" style={S.input} autoComplete="off" placeholder="Ketik nama mesin, cth. Mesin UV — kosongkan untuk semua" value={rmachine} onChange={(e) => setRmachine(e.target.value)} />
                 </div>
+                </>)}
+                {rekapKind === 'driver' && (
+                <div>
+                  <label style={S.label} htmlFor="dsearch-top">Cari nama driver / ekspedisi / tujuan / resi</label>
+                  <input type="text" id="dsearch-top" style={S.input} autoComplete="off" placeholder="Ketik nama, cth. Ixandi atau Lion Parcel — kosongkan untuk semua" value={dsearch} onChange={(e) => setDsearch(e.target.value)} />
+                </div>
+                )}
               </div>
               <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 12px' }}>
                 {period.mode === 'week' ? 'Menampilkan per minggu (Senin–Minggu): ' : period.mode === 'month' ? 'Menampilkan per bulan: ' : 'Menampilkan per hari: '}
                 <b>{period.label}</b>
                 {period.mode === 'week' ? ' — pilih hari apa saja di dalam minggu itu.' : period.mode === 'month' ? ' — pilih hari apa saja di dalam bulan itu.' : ''}
               </p>
-              {(qName || qMachine) && (
+              {rekapKind === 'karyawan' && (qName || qMachine) && (
                 <p style={{ fontSize: 13, color: '#4b5563' }}>
-                  Pencarian {qName ? `nama karyawan “${rsearch.trim()}”` : ''}{qName && qMachine ? ' dan ' : ''}{qMachine ? `nama mesin “${rmachine.trim()}”` : ''} — ditemukan <b>{periodEntries.length}</b> catatan hasil kerja. Total, peringkat, dan unduhan di bawah hanya untuk catatan yang cocok. Rekap pengiriman driver & ekspedisi di bawah terpisah dan punya pencarian sendiri.
+                  Pencarian {qName ? `nama karyawan “${rsearch.trim()}”` : ''}{qName && qMachine ? ' dan ' : ''}{qMachine ? `nama mesin “${rmachine.trim()}”` : ''} — ditemukan <b>{periodEntries.length}</b> catatan hasil kerja. Total, peringkat, dan unduhan di bawah hanya untuk catatan yang cocok.
                 </p>
               )}
 
+              {rekapKind === 'karyawan' && (<>
               {period.mode !== 'day' && (
                 <div>
                   <div style={S.secttl}>{period.mode === 'week' ? 'Ringkasan per Hari dalam Minggu' : 'Ringkasan per Hari dalam Bulan'}</div>
@@ -1224,21 +1263,22 @@ export default function Page() {
               {!s2.length && <div style={S.empty}>Belum ada catatan Shift 2{period.mode === 'week' ? ' pada minggu ini.' : period.mode === 'month' ? ' pada bulan ini.' : ' pada tanggal ini.'}{(qName || qMachine) ? ' untuk pencarian yang aktif.' : ''}</div>}
               {s2.map((e) => entryCard(e, period.mode !== 'day', startEditEntry, deleteEntry))}
               {s2.length > 0 && <div style={S.totals}>Total: <b>{totalsText(totalsOf(s2))}</b></div>}
+              </>)}
 
+              {rekapKind === 'driver' && (<>
               <div style={S.secttl}>Rekap Pengiriman Driver &amp; Ekspedisi — {periodDriversAll.length} pengiriman{period.mode === 'week' ? ' (minggu ini)' : period.mode === 'month' ? ' (bulan ini)' : ''}</div>
               <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 10px' }}>
-                Rekap pengiriman ini <b>terpisah</b> dari rekap hasil kerja karyawan di atas. Periode ini: <b>Diantar Driver {periodDriverCount} pengiriman</b> · <b>Diambil Ekspedisi {periodEkspedisiCount} pengiriman</b>.
+                Periode ini: <b>Diantar Driver {periodDriverCount} pengiriman</b> · <b>Diambil Ekspedisi {periodEkspedisiCount} pengiriman</b>.
               </p>
-              <div>
-                <label style={S.label} htmlFor="dsearch">Cari pengiriman (tujuan / nama driver / ekspedisi / resi)</label>
-                <input type="text" id="dsearch" style={S.input} autoComplete="off" placeholder="Ketik tujuan atau nama ekspedisi, cth. Lion Parcel — kosongkan untuk semua" value={dsearch} onChange={(e) => setDsearch(e.target.value)} />
-              </div>
               {qDriver && <p style={{ fontSize: 13, color: '#4b5563' }}>Pencarian pengiriman “{dsearch.trim()}” — ditemukan <b>{periodDrivers.length}</b> pengiriman. Daftar dan unduhan pengiriman di bawah hanya untuk yang cocok.</p>}
               {!periodDrivers.length && <div style={S.empty}>{qDriver ? 'Tidak ada pengiriman yang cocok dengan pencarian.' : period.mode === 'week' ? 'Tidak ada pengiriman yang dicatat pada minggu ini.' : period.mode === 'month' ? 'Tidak ada pengiriman yang dicatat pada bulan ini.' : 'Tidak ada pengiriman yang dicatat pada tanggal ini.'}</div>}
               {periodDrivers.map((d) => driverCard(d, period.mode !== 'day'))}
+              </>)}
 
+              {rekapKind === 'karyawan' && (<>
               <div style={S.secttl}>{period.mode === 'week' ? 'Peringkat per Karyawan — Minggu Ini (gabungan Shift 1 + 2)' : period.mode === 'month' ? 'Peringkat per Karyawan — Bulan Ini (gabungan Shift 1 + 2)' : 'Peringkat per Karyawan (gabungan Shift 1 + 2)'}</div>
               {rankBlock(rekapRank)}
+              </>)}
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
                 <button type="button" style={S.btnSmall} onClick={downloadTxt}>Unduh Laporan (.txt)</button>
@@ -1246,7 +1286,7 @@ export default function Page() {
                 <button type="button" style={S.btnSec} onClick={downloadCsv}>Unduh CSV</button>
                 <button type="button" style={S.btnSec} onClick={downloadXlsx}>Unduh Excel (.xlsx)</button>
               </div>
-              <p style={{ ...S.hint, margin: '12px 0 0' }}>Unduhan &amp; salinan mengikuti tampilan yang dipilih (per hari / per minggu / per bulan) dan pencarian (nama karyawan / nama mesin) yang aktif di atas. File Excel berisi 3 sheet: <strong>Hasil Kerja</strong>, <strong>Pengiriman</strong> (rekap driver &amp; ekspedisi, terpisah dari hasil kerja), dan <strong>Ringkasan</strong> (total &amp; peringkat).</p>
+              <p style={{ ...S.hint, margin: '12px 0 0' }}>{rekapKind === 'driver' ? 'Unduhan & salinan hanya berisi rekap Driver Pengiriman (driver & ekspedisi) mengikuti periode dan pencarian yang aktif. File Excel berisi sheet Pengiriman dan Ringkasan.' : 'Unduhan & salinan hanya berisi rekap Karyawan mengikuti periode dan pencarian nama karyawan / nama mesin yang aktif. File Excel berisi sheet Hasil Kerja dan Ringkasan.'}</p>
             </div>
           )}
 
