@@ -102,6 +102,7 @@ const S = {
   btnSmall: { padding: '7px 12px', borderRadius: 8, border: 0, fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: GREEN, color: '#fff' },
   btnSec: { padding: '7px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: '#fff', color: '#374151' },
   btnDanger: { padding: '7px 12px', borderRadius: 8, border: 0, fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: '#dc2626', color: '#fff' },
+  btnIconDanger: { width: 36, height: 38, padding: 0, borderRadius: 8, border: 0, cursor: 'pointer', fontFamily: 'inherit', background: '#dc2626', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   segBtn: (active) => ({
     padding: '8px 14px', borderRadius: 8, border: 0, fontSize: 14, cursor: 'pointer', fontWeight: 700,
     fontFamily: 'inherit', background: active ? GREEN : '#e5e7eb', color: active ? '#fff' : '#374151',
@@ -1105,9 +1106,17 @@ export default function Page() {
                         onChange={(e) => setDItems(dItems.map((x, j) => (j === i ? { ...x, unit: e.target.value } : x)))}
                       />
                       <button
-                        type="button" style={S.btnDanger} aria-label={`Hapus baris barang ${i + 1}`}
+                        type="button" style={S.btnIconDanger} aria-label={`Hapus baris barang ${i + 1}`} title="Hapus baris"
                         onClick={() => setDItems(dItems.length > 1 ? dItems.filter((x, j) => j !== i) : [emptyItemRow()])}
-                      >Hapus baris</button>
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                          <path d="M10 11v6" />
+                          <path d="M14 11v6" />
+                        </svg>
+                      </button>
                     </div>
                   ))}
                   <datalist id="satuan-barang-list">
