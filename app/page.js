@@ -1111,8 +1111,11 @@ export default function Page() {
     const dayList = entries.filter((e) => e.date === kelolaDate);
     return (
                 <div style={S.panel}>
-                  <h3 style={S.h3}>Kelola catatan — {fmtDateLong(kelolaDate)} ({dayList.length} catatan)</h3>
-                  <p style={S.hint}>Hanya catatan tanggal ini yang tampil. Untuk mengelola tanggal lain, ganti kolom tanggal rekap di atas.</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                    <h3 style={S.h3}>Sedang mengelola catatan — {fmtDateLong(kelolaDate)} ({dayList.length} catatan)</h3>
+                    <button type="button" style={S.btnSec} onClick={toggleKelolaHasil}>Tutup Kelola</button>
+                  </div>
+                  <p style={S.hint}>Daftar rekap disembunyikan selama Kelola terbuka, supaya tidak terlihat dobel. Hanya catatan tanggal ini yang tampil. Untuk mengelola tanggal lain, ganti kolom tanggal rekap di atas. Klik Tutup Kelola untuk kembali melihat rekap.</p>
                   {fMsg.text && !showAddHasil && !editId && <div style={fMsg.kind === 'err' ? S.err : S.ok}>{fMsg.text}</div>}
                   {!dayList.length && <div style={S.empty}>Tidak ada catatan pada tanggal ini.</div>}
                   {dayList.map((e) => (
@@ -1132,8 +1135,11 @@ export default function Page() {
     const dayList = driverEntries.filter((d) => d.date === kelolaDate);
     return (
                 <div style={S.panel}>
-                  <h3 style={S.h3}>Kelola pengiriman — {fmtDateLong(kelolaDate)} ({dayList.length} pengiriman)</h3>
-                  <p style={S.hint}>Hanya pengiriman tanggal ini yang tampil. Untuk mengelola tanggal lain, ganti kolom tanggal rekap di atas.</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                    <h3 style={S.h3}>Sedang mengelola pengiriman — {fmtDateLong(kelolaDate)} ({dayList.length} pengiriman)</h3>
+                    <button type="button" style={S.btnSec} onClick={toggleKelolaDriver}>Tutup Kelola</button>
+                  </div>
+                  <p style={S.hint}>Daftar rekap disembunyikan selama Kelola terbuka, supaya tidak terlihat dobel. Hanya pengiriman tanggal ini yang tampil. Untuk mengelola tanggal lain, ganti kolom tanggal rekap di atas. Klik Tutup Kelola untuk kembali melihat rekap.</p>
                   {dMsg.text && !showAddDriver && !dEditId && <div style={dMsg.kind === 'err' ? S.err : S.ok}>{dMsg.text}</div>}
                   {!dayList.length && <div style={S.empty}>Tidak ada catatan pada tanggal ini.</div>}
                   {dayList.map((d) => (
@@ -1284,6 +1290,10 @@ export default function Page() {
                   </div>
                 )}
               </div>
+              {/* Selama panel Kelola terbuka, daftar rekap di bawah
+                  disembunyikan supaya tidak terlihat dobel/membingungkan.
+                  Menutup Kelola menampilkan rekap kembali. */}
+              {!((rekapKind === 'karyawan' && showKelolaHasil) || (rekapKind === 'driver' && showKelolaDriver)) && (<>
               <p style={{ fontSize: 14, color: '#111827', margin: '4px 0 12px' }}>
                 {period.mode === 'week' ? 'Menampilkan per minggu (Senin–Minggu): ' : period.mode === 'month' ? 'Menampilkan per bulan: ' : 'Menampilkan per hari: '}
                 <b>{period.label}</b>
@@ -1346,6 +1356,7 @@ export default function Page() {
                 <button type="button" style={S.btnSec} onClick={downloadXlsx}>Unduh Excel (.xlsx)</button>
               </div>
               <p style={{ ...S.hint, margin: '12px 0 0' }}>{rekapKind === 'driver' ? 'Unduhan & salinan hanya berisi rekap Driver Pengiriman (driver & ekspedisi) mengikuti periode dan pencarian yang aktif. File Excel berisi sheet Pengiriman dan Ringkasan.' : 'Unduhan & salinan hanya berisi rekap Karyawan mengikuti periode dan pencarian nama karyawan / nama mesin yang aktif. File Excel berisi sheet Hasil Kerja dan Ringkasan.'}</p>
+              </>)}
             </div>
           )}
 
