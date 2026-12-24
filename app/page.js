@@ -226,12 +226,8 @@ export default function Page() {
   // tanggal rekap — bukan menu tersendiri, bukan di Input/Driver.
   const [showKelolaHasil, setShowKelolaHasil] = useState(false);
   const [showKelolaDriver, setShowKelolaDriver] = useState(false);
-  const [showKelolaKaryawan, setShowKelolaKaryawan] = useState(false);
   const [kSearchHasil, setKSearchHasil] = useState('');
   const [kSearchDriver, setKSearchDriver] = useState('');
-  const [empName, setEmpName] = useState('');
-  const [empEdit, setEmpEdit] = useState(null); // nama lama yang sedang diedit
-  const [empMsg, setEmpMsg] = useState({ kind: '', text: '' });
 
   // Form Input Hasil
   const [fDate, setFDate] = useState('');
@@ -525,40 +521,6 @@ export default function Page() {
     if (!window.confirm('Hapus catatan pengiriman ini?')) return;
     saveDoc({ ...docRef.current, driverEntries: driverEntries.filter((x) => x.id !== id) });
     showToast('Catatan pengiriman dihapus.');
-  }
-
-  /* ---------- Kelola daftar karyawan ---------- */
-  function submitEmployee(e) {
-    e.preventDefault();
-    const name = empName.trim().replace(/\s+/g, ' ').toUpperCase();
-    if (!name) return setEmpMsg({ kind: 'err', text: 'Nama karyawan wajib diisi.' });
-    if (employees.some((x) => x.toUpperCase() === name && x !== empEdit)) {
-      return setEmpMsg({ kind: 'err', text: `Nama ${name} sudah ada di daftar karyawan.` });
-    }
-    const cur = docRef.current;
-    if (empEdit) {
-      // Ganti nama ikut memperbarui nama pada catatan hasil kerja lama,
-      // supaya rekap dan daftar belum-mengisi tetap nyambung.
-      saveDoc({
-        ...cur,
-        employees: cur.employees.map((x) => (x === empEdit ? name : x)),
-        entries: cur.entries.map((en) => (en.names.indexOf(empEdit) > -1
-          ? { ...en, names: en.names.map((n) => (n === empEdit ? name : n)) }
-          : en)),
-      }, { employeesChanged: true });
-      setEmpMsg({ kind: 'ok', text: `Nama karyawan diganti: ${empEdit} → ${name}.` });
-    } else {
-      saveDoc({ ...cur, employees: [...cur.employees, name] }, { employeesChanged: true });
-      setEmpMsg({ kind: 'ok', text: `Karyawan ditambahkan: ${name}.` });
-    }
-    setEmpName(''); setEmpEdit(null);
-  }
-  function deleteEmployee(name) {
-    if (!window.confirm(`Hapus ${name} dari daftar karyawan? Catatan hasil kerjanya yang lama tetap tersimpan.`)) return;
-    const cur = docRef.current;
-    saveDoc({ ...cur, employees: cur.employees.filter((x) => x !== name) }, { employeesChanged: true });
-    if (empEdit === name) { setEmpEdit(null); setEmpName(''); }
-    showToast('Karyawan dihapus dari daftar.');
   }
 
   /* ---------- Beranda: leaderboard + riwayat ---------- */
@@ -1132,33 +1094,6 @@ export default function Page() {
                 </div>
   ) : null;
 
-  const kelolaKaryawanPanel = showKelolaKaryawan ? (
-                <div style={S.panel} id="kelola-karyawan">
-                  <h3 style={S.h3}>{empEdit ? `Ubah nama karyawan: ${empEdit}` : 'Kelola daftar karyawan'}</h3>
-                  <p style={S.hint}>Daftar ini dipakai untuk pilihan nama dan daftar belum-mengisi pada laporan. Mengganti nama ikut memperbarui nama pada catatan hasil kerja lama; menghapus nama tidak menghapus catatan lamanya.</p>
-                  <form onSubmit={submitEmployee} noValidate>
-                    <label style={S.label} htmlFor="empname">Nama karyawan <span style={S.req}>*</span></label>
-                    <input type="text" id="empname" style={S.input} autoComplete="off" placeholder="cth. NOVI" value={empName} onChange={(e) => setEmpName(e.target.value)} />
-                    {empMsg.text && <div style={empMsg.kind === 'err' ? S.err : S.ok}>{empMsg.text}</div>}
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button type="submit" style={S.btn}>{empEdit ? 'Simpan Perubahan' : 'Tambah Karyawan'}</button>
-                      {empEdit && <button type="button" style={S.btnSec} onClick={() => { setEmpEdit(null); setEmpName(''); setEmpMsg({ kind: '', text: '' }); }}>Batalkan Edit</button>}
-                    </div>
-                  </form>
-                  <div style={S.secttl}>Daftar karyawan ({employees.length})</div>
-                  {!employees.length && <div style={S.empty}>Belum ada karyawan.</div>}
-                  {employees.map((name) => (
-                    <div key={name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: 15 }}>
-                      <span style={{ fontWeight: 600 }}>{name}</span>
-                      <span style={{ display: 'flex', gap: 8 }}>
-                        <button type="button" style={S.btnSec} onClick={() => { setEmpEdit(name); setEmpName(name); setEmpMsg({ kind: '', text: '' }); const el = document.getElementById('kelola-karyawan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>Edit</button>
-                        <button type="button" style={S.btnDanger} onClick={() => deleteEmployee(name)}>Hapus</button>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-  ) : null;
-
   const kelolaDriverPanel = showKelolaDriver ? (
                 <div style={S.panel}>
                   <h3 style={S.h3}>Kelola catatan pengiriman driver &amp; ekspedisi ({driverEntries.length})</h3>
@@ -1301,11 +1236,9 @@ export default function Page() {
                   <div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
                       <button type="button" style={S.btnSec} onClick={() => setShowKelolaHasil(!showKelolaHasil)}>{showKelolaHasil ? 'Tutup Kelola' : 'Kelola (edit/hapus)'}</button>
-                      <button type="button" style={S.btnSec} onClick={() => setShowKelolaKaryawan(!showKelolaKaryawan)}>{showKelolaKaryawan ? 'Tutup Kelola Daftar Karyawan' : 'Kelola Daftar Karyawan'}</button>
                     </div>
                     {showKelolaHasil && workForm(true)}
                     {kelolaHasilPanel}
-                    {kelolaKaryawanPanel}
                   </div>
                 ) : (
                   <div>
