@@ -1153,22 +1153,6 @@ export default function Page() {
           {tab === 'rekap' && (
             <div style={S.panel}>
               <h3 style={S.h3}>Hasil / Rekap</h3>
-              <div style={{ marginBottom: 14 }}>
-                <label style={S.label}>Pilih rekap</label>
-                <div style={S.segWrap}>
-                  <button type="button" style={S.segBtn(rekapKind === 'karyawan')} onClick={() => setRekapKind('karyawan')}>Karyawan</button>
-                  <button type="button" style={S.segBtn(rekapKind === 'driver')} onClick={() => setRekapKind('driver')}>Driver Pengiriman</button>
-                </div>
-                <p style={S.fieldHint}>{rekapKind === 'driver' ? 'Rekap pengiriman driver & ekspedisi saja, terpisah dari hasil kerja karyawan.' : 'Rekap hasil kerja karyawan saja, tanpa pengiriman driver.'}</p>
-              </div>
-              <div style={{ marginBottom: 14 }}>
-                <label style={S.label}>Tampilan catatan</label>
-                <div style={S.segWrap}>
-                  <button type="button" style={S.segBtn(rekapMode === 'day')} onClick={() => setRekapMode('day')}>Per Hari</button>
-                  <button type="button" style={S.segBtn(rekapMode === 'week')} onClick={() => setRekapMode('week')}>Per Minggu</button>
-                  <button type="button" style={S.segBtn(rekapMode === 'month')} onClick={() => setRekapMode('month')}>Per Bulan</button>
-                </div>
-              </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0 16px' }}>
                 <div>
                   <label style={S.label} htmlFor="rdate">{period.mode === 'week' ? 'Tanggal dalam minggu' : period.mode === 'month' ? 'Tanggal dalam bulan' : 'Tanggal rekap'}</label>
@@ -1208,6 +1192,14 @@ export default function Page() {
                     {kelolaDriverPanel}
                   </div>
                 )}
+              </div>
+              <div style={{ marginBottom: 14 }}>
+                <label style={S.label}>Tampilan catatan</label>
+                <div style={S.segWrap}>
+                  <button type="button" style={S.segBtn(rekapMode === 'day')} onClick={() => setRekapMode('day')}>Per Hari</button>
+                  <button type="button" style={S.segBtn(rekapMode === 'week')} onClick={() => setRekapMode('week')}>Per Minggu</button>
+                  <button type="button" style={S.segBtn(rekapMode === 'month')} onClick={() => setRekapMode('month')}>Per Bulan</button>
+                </div>
               </div>
               {/* Selama panel Kelola terbuka, daftar rekap di bawah
                   disembunyikan supaya tidak terlihat dobel/membingungkan.
@@ -1276,6 +1268,15 @@ export default function Page() {
               </div>
               <p style={{ ...S.hint, margin: '12px 0 0' }}>{rekapKind === 'driver' ? 'Unduhan & salinan hanya berisi rekap Driver Pengiriman (driver & ekspedisi) mengikuti periode dan pencarian yang aktif. File Excel berisi sheet Pengiriman dan Ringkasan.' : 'Unduhan & salinan hanya berisi rekap Karyawan mengikuti periode dan pencarian nama karyawan / nama mesin yang aktif. File Excel berisi sheet Hasil Kerja dan Ringkasan.'}</p>
               </>)}
+              {/* Pilih rekap di paling bawah (urutan: tanggal & pencarian, catatan, pilih rekap) */}
+              <div style={{ marginTop: 20 }}>
+                <label style={S.label}>Pilih rekap</label>
+                <div style={S.segWrap}>
+                  <button type="button" style={S.segBtn(rekapKind === 'karyawan')} onClick={() => setRekapKind('karyawan')}>Karyawan</button>
+                  <button type="button" style={S.segBtn(rekapKind === 'driver')} onClick={() => setRekapKind('driver')}>Driver Pengiriman</button>
+                </div>
+                <p style={S.fieldHint}>{rekapKind === 'driver' ? 'Rekap pengiriman driver & ekspedisi saja, terpisah dari hasil kerja karyawan.' : 'Rekap hasil kerja karyawan saja, tanpa pengiriman driver.'}</p>
+              </div>
             </div>
           )}
 
