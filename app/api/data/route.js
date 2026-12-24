@@ -15,7 +15,7 @@ export async function POST(req) {
     return NextResponse.json({ ok: false, error: 'bad json' }, { status: 400 });
   }
   const incoming = {
-    employees: Array.isArray(body.employees) && body.employees.length ? body.employees : [...DEFAULT_EMPLOYEES],
+    employees: Array.isArray(body.employees) ? body.employees : [...DEFAULT_EMPLOYEES],
     entries: Array.isArray(body.entries) ? body.entries : [],
     driverEntries: Array.isArray(body.driverEntries) ? body.driverEntries : [],
   };
@@ -28,6 +28,7 @@ export async function POST(req) {
     merged = mergeDocs(serverDoc, incoming, {
       deletedEntryIds: body.deletedEntryIds,
       deletedDriverIds: body.deletedDriverIds,
+      employeesChanged: body.employeesChanged === true,
     });
   } catch {
     return NextResponse.json({ ok: false, error: 'read failed' }, { status: 500 });
